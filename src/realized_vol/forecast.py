@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -8,6 +9,7 @@ from .estimators import forward_sum
 VARIANCE_FLOOR = 1e-10
 BASE_FEATURES = ["log_rv_d", "log_rv_w", "log_rv_m"]
 FULL_FEATURES = [*BASE_FEATURES, "r_neg_d", "r_neg_w", "log_volume_rel"]
+REFERENCE_MODEL = "HAR + leverage + volume"
 
 
 def har_features(results: pd.DataFrame) -> pd.DataFrame:
@@ -82,10 +84,52 @@ def out_of_sample_har(
     return pd.Series(forecasts, index=results.index, name="har_forecast")
 
 
-def qlike(realized: pd.Series, forecast: pd.Series) -> float:
+def qlike_losses(realized: pd.Series, forecast: pd.Series) -> pd.Series:
     data = pd.concat([realized, forecast], axis=1).dropna()
     ratio = data.iloc[:, 0] / data.iloc[:, 1]
-    return float((ratio - np.log(ratio) - 1).mean())
+    return ratio - np.log(ratio) - 1
+
+
+def qlike(realized: pd.Series, forecast: pd.Series) -> float:
+    return float(qlike_losses(realized, forecast).mean())
+
+
+@dataclass(frozen=True)
+class DieboldMariano:
+    mean_diff: float
+    t_stat: float
+    p_value: float
+    n: int
+
+
+def diebold_mariano(loss_a: pd.Series, loss_b: pd.Series, horizon: int = 1) -> DieboldMariano:
+    """Diebold-Mariano test of equal expected loss, H0: E[loss_a - loss_b] = 0.
+
+    Losses of h-step forecasts overlap, so the long-run variance sums the first h - 1 autocovariances
+    with equal weights, as in the original test (Newey-West weights are used if that estimate is not
+    positive), and the statistic gets the Harvey-Leybourne-Newbold (1997) small-sample correction.
+    t > 0 means that forecast a has the larger loss. The p-value is two-sided from the normal distribution.
+    """
+    d = pd.concat([loss_a, loss_b], axis=1).dropna()
+    diff = (d.iloc[:, 0] - d.iloc[:, 1]).to_numpy(dtype=float)
+    n = diff.size
+    if n < 2:
+        return DieboldMariano(float("nan"), float("nan"), float("nan"), n)
+    mean = float(diff.mean())
+    u = diff - mean
+    lags = min(max(horizon - 1, 0), n - 1)
+    gamma = [float(u[k:] @ u[: n - k]) / n for k in range(lags + 1)]
+    var = gamma[0] + 2 * sum(gamma[1:])
+    if not var > 0:
+        var = gamma[0] + 2 * sum((1 - k / (lags + 1)) * gamma[k] for k in range(1, lags + 1))
+    if not var > 0:
+        return DieboldMariano(mean, float("nan"), float("nan"), n)
+    t = mean / math.sqrt(var / n)
+    hln = (n + 1 - 2 * horizon + horizon * (horizon - 1) / n) / n
+    if hln > 0:
+        t *= math.sqrt(hln)
+    p = math.erfc(abs(t) / math.sqrt(2))
+    return DieboldMariano(mean, float(t), float(p), n)
 
 
 @dataclass(frozen=True)
@@ -125,15 +169,23 @@ def evaluate_forecasts(
         common = common[common < pd.Timestamp(end)]
     if len(common) == 0:
         raise ValueError("No overlapping out-of-sample forecasts in the requested period")
+    losses = {name: qlike_losses(realized.loc[common], f.loc[common]) for name, f in forecasts.items()}
     rows = []
     for name, forecast in forecasts.items():
         mz = mincer_zarnowitz_log(forecast.loc[common], realized.loc[common])
+        dm = (
+            diebold_mariano(losses[name], losses[REFERENCE_MODEL], horizon)
+            if name != REFERENCE_MODEL
+            else DieboldMariano(float("nan"), float("nan"), float("nan"), len(common))
+        )
         rows.append(
             {
                 "model": name,
-                "qlike": qlike(realized.loc[common], forecast.loc[common]),
+                "qlike": float(losses[name].mean()),
                 "mz_slope": mz.slope,
                 "mz_r2": mz.r2,
+                "dm_t": dm.t_stat,
+                "dm_p": dm.p_value,
                 "n": mz.n,
             }
         )

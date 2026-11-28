@@ -9,7 +9,7 @@ import pandas as pd
 from .config import Config
 from .data import load_market_data
 from .estimators import annualized_vol_pct, build_results
-from .forecast import FULL_FEATURES, evaluate_forecasts, fit_har, mincer_zarnowitz_log
+from .forecast import FULL_FEATURES, REFERENCE_MODEL, evaluate_forecasts, fit_har, mincer_zarnowitz_log
 from .plotting import plot_vol_vs_vix
 
 log = logging.getLogger("realized_vol")
@@ -84,7 +84,8 @@ def format_report(res: pd.DataFrame, full: pd.DataFrame, cfg: Config) -> str:
     lines += [
         "",
         f"Out-of-sample forecasts of mean daily variance over the next {cfg.har_horizon} sessions "
-        f"(expanding window, refit every {cfg.oos_refit_every} sessions, lower QLIKE is better):",
+        f"(expanding window, refit every {cfg.oos_refit_every} sessions, lower QLIKE is better;",
+        f"dm_t / dm_p: Diebold-Mariano test of QLIKE against {REFERENCE_MODEL}, dm_t > 0 = worse than it):",
         oos.round(3).to_string(),
     ]
     return "\n".join(lines)

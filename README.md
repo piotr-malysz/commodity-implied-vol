@@ -10,6 +10,7 @@ Daily OHLC realized volatility estimators for an equity or ETF, compared with VI
 - Daily variance estimators: Parkinson, Garman-Klass, Rogers-Satchell, Garman-Klass plus overnight gap; rolling Yang-Zhang.
 - Compares VIX with realized volatility over the next 21 sessions (the VIX horizon) and reports the volatility risk premium.
 - Fits a log-HAR model with leverage and relative-volume terms (Newey-West t-stats) and evaluates it out of sample with an expanding window and no look-ahead.
+- Tests whether the out-of-sample QLIKE differences are significant with the Diebold-Mariano test (Harvey-Leybourne-Newbold correction for overlapping multi-step forecasts), each model against HAR with leverage and volume.
 
 ## Install
 
@@ -45,7 +46,7 @@ The tests use simulated intraday price paths with known volatility and spread, s
 | VIX above realized vol of the next 21 sessions | 83% of sessions |
 | VIX minus forward realized vol, median | 6.9 pp |
 
-Out-of-sample forecasts of mean daily variance over the next 5 sessions (290 forecasts, lower QLIKE is better):
+Out-of-sample forecasts of mean daily variance over the next 5 sessions (290 forecasts, lower QLIKE is better). The report also prints `dm_t` and `dm_p`, the Diebold-Mariano statistic and p-value against HAR with leverage and volume; these were added after the numbers below and are not shown here:
 
 | Model | QLIKE | Mincer-Zarnowitz R² |
 |---|---|---|
