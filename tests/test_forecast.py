@@ -60,3 +60,20 @@ def test_mincer_zarnowitz_recovers_known_relation():
     assert mz.intercept == pytest.approx(0.5)
     assert mz.slope == pytest.approx(0.8)
     assert mz.r2 == pytest.approx(1.0)
+
+
+def test_diebold_mariano_sign_and_size():
+    import numpy as np
+    import pandas as pd
+
+    from realized_vol.forecast import diebold_mariano
+
+    rng = np.random.default_rng(0)
+    idx = pd.RangeIndex(2000)
+    base = pd.Series(rng.exponential(1.0, 2000), index=idx)
+    worse = base + 0.2 + pd.Series(rng.normal(0, 0.5, 2000), index=idx)
+    t, p = diebold_mariano(worse, base, lags=5)
+    assert t > 3 and p < 0.01
+    zero = pd.Series(np.zeros(500))
+    rejections = [diebold_mariano(pd.Series(rng.normal(0, 1, 500)), zero, 5)[1] < 0.05 for _ in range(300)]
+    assert 0.02 < np.mean(rejections) < 0.09

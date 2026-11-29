@@ -27,6 +27,11 @@ realized-vol --ticker SPY --start 2019-06-01 --end 2021-06-01 --cache-dir .cache
 
 Outputs `output/report.txt`, `output/results.csv` and `output/realized_vol_vs_vix.png`. Run `realized-vol --help` for all options.
 
+Without `--start` and `--end` the sample is 2005 to 2024, which gives more than 4,500 out-of-sample forecasts instead of
+the 290 of the two years below. Prices are stored in `--cache-dir` (default `data/`) and reused, so reruns see the same
+data. The out-of-sample table reports a Diebold-Mariano t against HAR with Newey-West lags equal to the forecast
+horizon, because the 5-day targets overlap.
+
 ## Test
 
 ```bash

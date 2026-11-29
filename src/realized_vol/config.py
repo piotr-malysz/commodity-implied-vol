@@ -10,8 +10,8 @@ ANNUALIZATION = 252
 class Config:
     ticker: str = "SPY"
     vix_ticker: str = "^VIX"
-    start: str = "2019-06-01"
-    end: str = "2021-06-01"
+    start: str = "2005-01-01"
+    end: str = "2025-01-01"
     window: int = 21
     har_horizon: int = 5
     spread_method: SpreadMethod = "none"

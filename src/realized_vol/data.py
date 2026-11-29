@@ -1,3 +1,4 @@
+import hashlib
 import logging
 import re
 from pathlib import Path
@@ -27,13 +28,13 @@ def load_history(ticker: str, start: str, end: str, cache_dir: Path | None = Non
         return download_history(ticker, start, end)
     safe_name = re.sub(r"[^A-Za-z0-9]+", "", ticker)
     path = Path(cache_dir) / f"{safe_name}_{start}_{end}.csv"
-    if path.exists():
-        log.info("Loading %s from cache %s", ticker, path)
-        return pd.read_csv(path, index_col="Date", parse_dates=True)
-    frame = download_history(ticker, start, end)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path)
-    return frame
+    if not path.exists():
+        frame = download_history(ticker, start, end)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(path)
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+    log.info("Loading %s from snapshot %s (sha256 %s)", ticker, path, digest)
+    return pd.read_csv(path, index_col="Date", parse_dates=True)
 
 
 def adjust_for_dividends(frame: pd.DataFrame) -> pd.DataFrame:

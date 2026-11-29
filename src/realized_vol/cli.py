@@ -28,7 +28,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--tick-size", type=float, default=defaults.tick_size)
     parser.add_argument("--oos-min-train", type=int, default=defaults.oos_min_train)
     parser.add_argument("--oos-refit-every", type=int, default=defaults.oos_refit_every)
-    parser.add_argument("--cache-dir", type=Path, default=None)
+    parser.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data"),
+        help="price snapshots are stored here and reused, so reruns see the same data (default: data)",
+    )
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
     parser.add_argument("--no-plot", action="store_true")
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -84,7 +89,8 @@ def format_report(res: pd.DataFrame, full: pd.DataFrame, cfg: Config) -> str:
     lines += [
         "",
         f"Out-of-sample forecasts of mean daily variance over the next {cfg.har_horizon} sessions "
-        f"(expanding window, refit every {cfg.oos_refit_every} sessions, lower QLIKE is better):",
+        f"(expanding window, refit every {cfg.oos_refit_every} sessions, lower QLIKE is better;",
+        f" Diebold-Mariano t with Newey-West lags = {cfg.har_horizon}, t > 0: worse than HAR):",
         oos.round(3).to_string(),
     ]
     return "\n".join(lines)

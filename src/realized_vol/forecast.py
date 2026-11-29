@@ -82,10 +82,31 @@ def out_of_sample_har(
     return pd.Series(forecasts, index=results.index, name="har_forecast")
 
 
-def qlike(realized: pd.Series, forecast: pd.Series) -> float:
+def qlike_series(realized: pd.Series, forecast: pd.Series) -> pd.Series:
     data = pd.concat([realized, forecast], axis=1).dropna()
     ratio = data.iloc[:, 0] / data.iloc[:, 1]
-    return float((ratio - np.log(ratio) - 1).mean())
+    return ratio - np.log(ratio) - 1
+
+
+def qlike(realized: pd.Series, forecast: pd.Series) -> float:
+    return float(qlike_series(realized, forecast).mean())
+
+
+def diebold_mariano(loss_a: pd.Series, loss_b: pd.Series, lags: int) -> tuple[float, float]:
+    """Diebold-Mariano t-statistic of mean(loss_a - loss_b) with a Newey-West variance.
+
+    Positive t: model a has the larger loss. Use lags >= horizon - 1, because forecasts of overlapping
+    multi-day targets have autocorrelated errors."""
+    d = (loss_a - loss_b).dropna().to_numpy(float)
+    n = len(d)
+    u = d - d.mean()
+    var = u @ u / n
+    for k in range(1, lags + 1):
+        var += 2.0 * (1.0 - k / (lags + 1.0)) * (u[k:] @ u[:-k]) / n
+    t = float(d.mean() / np.sqrt(var / n))
+    from scipy import stats
+
+    return t, float(2.0 * stats.norm.sf(abs(t)))
 
 
 @dataclass(frozen=True)
@@ -111,6 +132,7 @@ def evaluate_forecasts(
     refit_every: int,
     start: str | None = None,
     end: str | None = None,
+    reference: str = "HAR",
 ) -> pd.DataFrame:
     realized = forward_mean_variance(results, horizon)
     forecasts = {
@@ -126,12 +148,16 @@ def evaluate_forecasts(
     if len(common) == 0:
         raise ValueError("No overlapping out-of-sample forecasts in the requested period")
     rows = []
+    losses = {name: qlike_series(realized.loc[common], f.loc[common]) for name, f in forecasts.items()}
     for name, forecast in forecasts.items():
         mz = mincer_zarnowitz_log(forecast.loc[common], realized.loc[common])
+        t, p = diebold_mariano(losses[name], losses[reference], lags=horizon) if name != reference else (np.nan, np.nan)
         rows.append(
             {
                 "model": name,
-                "qlike": qlike(realized.loc[common], forecast.loc[common]),
+                "qlike": float(losses[name].mean()),
+                f"dm_t_vs_{reference}": t,
+                "dm_p": p,
                 "mz_slope": mz.slope,
                 "mz_r2": mz.r2,
                 "n": mz.n,
