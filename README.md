@@ -59,3 +59,44 @@ Out-of-sample forecasts of mean daily variance over the next 5 sessions (290 for
 | HAR with leverage and volume | 0.267 | 0.42 |
 
 The Corwin-Schultz estimator is not suitable for SPY: the true spread is about one cent (0.3 bp), far below what daily ranges can resolve, so the default is `--spread-method none`.
+
+## Related literature
+
+- **Range-based estimators.** Parkinson (1980) uses the daily high-low range; Garman and Klass (1980) add the open
+  and close; Rogers and Satchell (1991) remove the bias from drift; Yang and Zhang (2000) combine the overnight gap
+  with Rogers-Satchell into an estimator that is unbiased with drift and opening jumps. Alizadeh, Brandt and
+  Diebold (2002) show that range-based volatility is far more efficient than squared close-to-close returns.
+- **Spread correction.** Corwin and Schultz (2012) estimate the bid-ask spread from two days of highs and lows; its
+  failure for SPY above is the case they flag, a spread too small for daily ranges to resolve.
+- **Forecasting.** The HAR model of Corsi (2009) is the standard benchmark for realized variance; the leverage term
+  follows Corsi and Renò (2012). QLIKE is robust to noise in the volatility proxy (Patton 2011), and the
+  Diebold-Mariano (1995) test compares the forecasts.
+- **VIX against realized volatility.** The gap between implied and realized variance is the variance risk premium;
+  Carr and Wu (2009) measure it from option prices, and Bollerslev, Tauchen and Zhou (2009) show that it predicts
+  stock returns.
+
+## References
+
+- Alizadeh S., Brandt M. W., Diebold F. X. (2002), Range-based estimation of stochastic volatility models, Journal of
+  Finance 57(3), 1047-1091.
+- Bollerslev T., Tauchen G., Zhou H. (2009), Expected stock returns and variance risk premia, Review of Financial
+  Studies 22(11), 4463-4492.
+- Carr P., Wu L. (2009), Variance risk premiums, Review of Financial Studies 22(3), 1311-1341.
+- Corsi F. (2009), A simple approximate long-memory model of realized volatility, Journal of Financial Econometrics
+  7(2), 174-196.
+- Corsi F., Renò R. (2012), Discrete-time volatility forecasting with persistent leverage effect and the link with
+  continuous-time volatility modeling, Journal of Business and Economic Statistics 30(3), 368-380.
+- Corwin S. A., Schultz P. (2012), A simple way to estimate bid-ask spreads from daily high and low prices, Journal
+  of Finance 67(2), 719-760.
+- Diebold F. X., Mariano R. S. (1995), Comparing predictive accuracy, Journal of Business and Economic Statistics
+  13(3), 253-263.
+- Garman M. B., Klass M. J. (1980), On the estimation of security price volatilities from historical data, Journal
+  of Business 53(1), 67-78.
+- Parkinson M. (1980), The extreme value method for estimating the variance of the rate of return, Journal of
+  Business 53(1), 61-65.
+- Patton A. J. (2011), Volatility forecast comparison using imperfect volatility proxies, Journal of Econometrics
+  160(1), 246-256.
+- Rogers L. C. G., Satchell S. E. (1991), Estimating variance from high, low and closing prices, Annals of Applied
+  Probability 1(4), 504-512.
+- Yang D., Zhang Q. (2000), Drift-independent volatility estimation based on high, low, open, and close prices,
+  Journal of Business 73(3), 477-491.
