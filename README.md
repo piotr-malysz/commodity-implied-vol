@@ -22,6 +22,10 @@ lower QLIKE is better).
 The Corwin-Schultz spread estimator does not work for SPY: its true spread of about one cent is far below what daily
 ranges can resolve, so the default is no spread correction.
 
+![SPY realized volatility against VIX](results/realized_vol_vs_vix.png)
+
+*SPY realized volatility against VIX, and VIX minus the volatility of the next 21 sessions (`realized-vol --ticker SPY --start 2019-06-01 --end 2021-06-01`).*
+
 ## How it was done
 
 - **Data:** daily OHLCV and the VIX close from Yahoo Finance, adjusted for dividends with one factor per day and
@@ -33,17 +37,8 @@ ranges can resolve, so the default is no spread correction.
 
 ## More
 
-- [DETAILS.md](DETAILS.md): every step, all options, the results, related literature and references
-
-## Quick start
-
-```bash
-pip install -e ".[dev]"
-realized-vol --ticker SPY --start 2019-06-01 --end 2021-06-01 --cache-dir .cache --output-dir output
-pytest && ruff check .                         # offline, on simulated intraday paths
-```
-
-Without `--start` and `--end` the sample is 2005 to 2024, more than 4,500 out-of-sample forecasts.
+- [DETAILS.md](DETAILS.md): how to install and run it, every step, all options, the results, related literature and
+  references
 
 ## Data and licence
 
