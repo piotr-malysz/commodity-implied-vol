@@ -120,7 +120,7 @@ def table(results: dict[str, pd.DataFrame], limits: dict[str, dict], sample: Sam
                 for rival, label in ((MODEL, "model"), (RULE, "rule")):
                     if model not in (rival, RULE):
                         ours, theirs = d[model, "loss"], d[rival, "loss"]
-                        t = diebold_mariano(ours, theirs, LAGS)[0]
+                        t = diebold_mariano(ours, theirs, LAGS)
                         row |= {f"loss_minus_{label}": ours.mean() - theirs.mean(), f"t_{label}": t,
                                 f"p_{label}": p_better(t)}
                 rows.append(row)

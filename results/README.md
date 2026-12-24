@@ -8,7 +8,6 @@ Written by `impvol run`; read with [DETAILS.md](../DETAILS.md).
 | `holdout/` | January 2019 to November 2026, scored once on 24 December 2026 |
 | `.scored_holdout` | the commit and the time of that run, and of a second reading that checked the numbers |
 | `data.csv` | every snapshot: source, first and last day, rows, SHA-256 |
-| `spy/` | output of `impvol report` for SPY and VIX, 2005 to 2024 |
 
 ## In each sample folder
 

@@ -23,8 +23,8 @@ def windows(index: pd.DatetimeIndex, horizon: int, sample: Sample, episodes: boo
     return keep
 
 
-def diebold_mariano(loss_a, loss_b, lags: int) -> tuple[float, float]:
-    """Diebold-Mariano t-statistic of mean(loss_a - loss_b) with a Newey-West variance, and its two-sided p-value.
+def diebold_mariano(loss_a, loss_b, lags: int) -> float:
+    """Diebold-Mariano t-statistic of mean(loss_a - loss_b) with a Newey-West variance.
 
     Positive t: model a has the larger loss. Use lags >= horizon - 1, because forecasts of overlapping
     multi-day targets have autocorrelated errors."""
@@ -34,8 +34,7 @@ def diebold_mariano(loss_a, loss_b, lags: int) -> tuple[float, float]:
     var = u @ u / n
     for k in range(1, lags + 1):
         var += 2.0 * (1.0 - k / (lags + 1.0)) * (u[k:] @ u[:-k]) / n
-    t = float(d.mean() / np.sqrt(var / n))
-    return t, float(2.0 * stats.norm.sf(abs(t)))
+    return float(d.mean() / np.sqrt(var / n))
 
 
 def p_better(t: float) -> float:

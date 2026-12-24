@@ -5,5 +5,4 @@ pandas==3.0.5
 pytest==9.1.1
 ruff==0.17.8
 scipy==1.18.1
-statsmodels==0.15.0
 yfinance==1.9.0

@@ -2,7 +2,7 @@
 
 The short version is in [README.md](README.md). This file holds the full write-up.
 
-Contents: [Data](#data) · [Hypotheses](#hypotheses) · [Method](#method) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Related literature](#related-literature) · [SPY and VIX, the reference](#spy-and-vix-the-reference) · [Files](#files) · [Usage](#usage) · [References](#references)
+Contents: [Data](#data) · [Hypotheses](#hypotheses) · [Method](#method) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Related literature](#related-literature) · [Files](#files) · [Usage](#usage) · [References](#references)
 
 Options carry the market's own forecast of volatility. Cboe turns the options on two funds into indexes: OVX for oil
 (USO) and GVZ for gold (GLD). The study asks which decisions of a commodity portfolio manager they improve: the forecast
@@ -267,38 +267,14 @@ A put for the next 21 sessions, in % of the fund's price:
 - **Protection.** For the S&P 500 Israelov (2018, not read in full) shows that a smaller position limits drawdowns
   better than puts once options carry a premium.
 
-## SPY and VIX, the reference
-
-The repository started as a comparison of VIX with the volatility of SPY, and that program is still here as `impvol
-report`. It estimates daily variance from open, high, low and close (Parkinson, Garman-Klass, Rogers-Satchell,
-Garman-Klass plus the overnight gap, Yang-Zhang, with an optional correction for the bid-ask spread), compares it with
-the index and tests forecasts out of sample. For SPY from 2005 to 2024, 5,033 sessions:
-
-| Forecast | QLIKE, 5 sessions | t against HAR | QLIKE, 21 sessions | t against HAR |
-|---|---|---|---|---|
-| Random walk (22-day mean) | 0.348 | 6.3 | 0.433 | 3.9 |
-| EWMA, 60-day half-life | 0.456 | 5.9 | 0.487 | 2.4 |
-| HAR | 0.257 | | 0.334 | |
-| HAR with leverage and volume | 0.236 | -4.6 | 0.320 | -2.5 |
-| HAR with VIX | 0.215 | -5.6 | 0.324 | -0.8 |
-
-- VIX was above the volatility of the next 21 sessions on 84% of days, by a median 4.3 points.
-- VIX helps over 5 sessions, not measurably over 21.
-- **Two years are not enough.** From June 2019 to May 2021 the median gap is 6.9 points and the gain of VIX over HAR has
-  t = -0.6.
-- The Corwin-Schultz spread correction does not suit SPY: its spread of about one cent is far below what daily ranges
-  can resolve, so the default is no correction.
-
-The full output is in [results/spy](results/spy).
-
 ## Files
 
 | File in `src/impvol/` | Holds |
 |---|---|
 | `config.py` | every choice of the study: markets, samples, horizons, test levels |
 | `data.py` | snapshots from Yahoo Finance and FRED; the cut at the end of a sample |
-| `guard.py` | the holdout is scored once, and nothing reads it before |
-| `estimators.py`, `spread.py` | daily variance from open, high, low and close; the bid-ask correction |
+| `guard.py` | the holdout is scored once |
+| `estimators.py` | daily variance from open, high, low and close; the volatility that follows a day |
 | `forecast.py` | HAR with and without the index, QLIKE, utility (H2) |
 | `premium.py` | implied against realized variance (H1); exploratory test on returns |
 | `garch.py` | the market model of egarch-x-skewt |
@@ -307,9 +283,9 @@ The full output is in [results/spy](results/spy).
 | `protection.py` | puts against a smaller position (H5) |
 | `stats.py` | Diebold-Mariano, Holm, block bootstrap, Fissler-Ziegel loss, Kupiec |
 | `study.py` | one sample from data to verdicts |
-| `figures.py`, `report.py`, `cli.py` | figures, the one-ticker report, the `impvol` command |
+| `figures.py`, `cli.py` | figures, the `impvol` command |
 
-74 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
+64 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
 made-up tables, and a small copy of the whole study is run from start to finish.
 
 ## Usage
@@ -320,7 +296,6 @@ pytest -q
 impvol data                       # downloads the snapshots into data/ and compares them with results/data.csv
 impvol run --sample research      # H1 to H5 on 2007-2018, about a minute; can be rerun at will
 impvol figures
-impvol report --ticker SPY --vix-ticker "^VIX"    # one fund against one index; see impvol report --help
 ```
 
 `impvol run --sample holdout` stops with a message. `--force` overrides it, and the rerun is recorded in

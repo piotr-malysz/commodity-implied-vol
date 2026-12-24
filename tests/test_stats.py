@@ -27,6 +27,14 @@ def test_no_window_belongs_to_both_samples():
     assert (~research & ~holdout).sum() == 20 + 21  # windows across the new year, and those past the last day
 
 
+def test_diebold_mariano_sign_and_size():
+    rng = np.random.default_rng(0)
+    base = rng.exponential(1.0, 2000)
+    assert stats.diebold_mariano(base + 0.2 + rng.normal(0, 0.5, 2000), base, lags=5) > 3
+    rejected = [abs(stats.diebold_mariano(rng.normal(0, 1, 500), np.zeros(500), 5)) > 1.96 for _ in range(300)]
+    assert 0.02 < np.mean(rejected) < 0.09
+
+
 def test_holm():
     assert stats.holm([0.01, 0.04, 0.03, 0.005]) == pytest.approx([0.03, 0.06, 0.06, 0.02])
     assert stats.holm([0.6, 0.9]).max() <= 1.0

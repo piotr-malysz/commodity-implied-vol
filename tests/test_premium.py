@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from impvol import premium
-from impvol.config import Config, Sample
+from impvol.config import Sample
 from impvol.estimators import build_results
 from impvol.stats import windows
 
@@ -12,7 +12,7 @@ from impvol.stats import windows
 def res(gbm_frame):
     frame = gbm_frame.copy()
     frame["VIX"] = 1.2 * 100 * 0.01 * np.sqrt(252)  # 20% above the simulated volatility of 1% a day
-    return build_results(frame, Config())
+    return build_results(frame)
 
 
 def test_premium_of_an_index_twenty_percent_too_high(res):
