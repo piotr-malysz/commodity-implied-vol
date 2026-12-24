@@ -60,8 +60,7 @@ impvol run --sample research      # about a minute
 impvol figures
 ```
 
-`impvol run --sample holdout` is refused: the sample has been scored. The first program of this repository, one fund
-against its volatility index, is `impvol report`, by default SPY and VIX.
+`impvol run --sample holdout` is refused: the sample has been scored.
 
 ## More
 

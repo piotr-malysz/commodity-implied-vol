@@ -1,16 +1,12 @@
-"""The holdout is scored once: nobody reads it before, and a second run needs --force and is recorded."""
+"""The holdout is scored once: a second run needs --force and is recorded."""
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .config import RESULTS, SAMPLES, SCORE_ONCE
+from .config import RESULTS, SCORE_ONCE
 
 
 class AlreadyScored(RuntimeError):
-    pass
-
-
-class NotScoredYet(RuntimeError):
     pass
 
 
@@ -38,10 +34,3 @@ def mark_scored(sample: str, results: Path = RESULTS, note: str = "") -> None:
         stamp = datetime.now(UTC).isoformat(timespec="seconds")
         with marker(sample, results).open("a", encoding="utf-8") as fh:
             fh.write(f"commit {_commit()} at {stamp}{f' - {note}' if note else ''}\n")
-
-
-def require_open(last_day, results: Path = RESULTS) -> None:
-    """Stops other commands from reading the volatility indexes of oil and gold inside a holdout not yet scored."""
-    if str(last_day)[:10] >= SAMPLES["holdout"].start and not marker("holdout", results).exists():
-        raise NotScoredYet(f"Data to {str(last_day)[:10]} would read the holdout, which starts on "
-                           f"{SAMPLES['holdout'].start} and has not been scored yet")

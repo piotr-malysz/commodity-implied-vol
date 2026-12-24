@@ -35,11 +35,10 @@ def test_validate_ohlc_clips_rounding_noise():
     assert out["Open"].iloc[0] == 101.0
 
 
-def test_adjust_for_dividends_scales_all_prices_and_keeps_raw_close():
+def test_adjust_for_dividends_scales_all_prices():
     frame = make_frame([[100, 102, 98, 101, 1000]]).assign(**{"Adj Close": 50.5})
     out = adjust_for_dividends(frame)
     assert out[["Open", "High", "Low", "Close"]].iloc[0].tolist() == pytest.approx([50, 51, 49, 50.5])
-    assert out["Close_Unadjusted"].iloc[0] == 101
 
 
 @pytest.fixture

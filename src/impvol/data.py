@@ -1,20 +1,17 @@
 """Daily bars from Yahoo Finance and volatility indexes from FRED, kept as snapshots for identical reruns."""
 import hashlib
 import logging
-import re
 import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
-from . import guard
-from .config import DATA, DATA_END, DATA_START, MARKETS, Config
+from .config import DATA, DATA_END, DATA_START, MARKETS
 
 log = logging.getLogger(__name__)
 
 PRICE_COLUMNS = ["Open", "High", "Low", "Close"]
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}&coed={end}"
-HOLDOUT_INDEXES = ("OVX", "GVZ")  # their closes from 2019 on are the holdout
 
 
 def download_history(ticker: str, start: str, end: str) -> pd.DataFrame:
@@ -29,12 +26,10 @@ def download_history(ticker: str, start: str, end: str) -> pd.DataFrame:
 
 
 def _history_path(ticker: str, start: str, end: str, cache_dir: Path) -> Path:
-    return Path(cache_dir) / f"{re.sub(r'[^A-Za-z0-9]+', '', ticker)}_{start}_{end}.csv"
+    return Path(cache_dir) / f"{ticker}_{start}_{end}.csv"
 
 
-def load_history(ticker: str, start: str, end: str, cache_dir: Path | None = None) -> pd.DataFrame:
-    if cache_dir is None:
-        return download_history(ticker, start, end)
+def load_history(ticker: str, start: str, end: str, cache_dir: Path = DATA) -> pd.DataFrame:
     path = _history_path(ticker, start, end, cache_dir)
     if not path.exists():
         frame = download_history(ticker, start, end)
@@ -47,7 +42,6 @@ def load_history(ticker: str, start: str, end: str, cache_dir: Path | None = Non
 
 def adjust_for_dividends(frame: pd.DataFrame) -> pd.DataFrame:
     out = frame.copy()
-    out["Close_Unadjusted"] = frame["Close"]
     if "Adj Close" in frame:
         factor = frame["Adj Close"] / frame["Close"]
         for column in PRICE_COLUMNS:
@@ -100,7 +94,7 @@ def load_market(ticker: str, end: str, cache_dir: Path = DATA) -> pd.DataFrame:
     The cut comes before any calculation, so a run on the research sample cannot see the holdout."""
     fund = validate_ohlc(adjust_for_dividends(load_history(ticker, DATA_START, _day_after(DATA_END), cache_dir)))
     index = load_index(MARKETS[ticker].index, cache_dir)
-    data = fund[[*PRICE_COLUMNS, "Close_Unadjusted", "Volume"]].loc[:end]
+    data = fund[[*PRICE_COLUMNS, "Volume"]].loc[:end]
     return data.join(index.loc[:end].rename("VIX"), how="left")
 
 
@@ -119,22 +113,3 @@ def snapshots(cache_dir: Path = DATA) -> pd.DataFrame:
         table.append({"series": name, "source": source, "first": days[0].date(), "last": days[-1].date(),
                       "rows": len(days), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
     return pd.DataFrame(table)
-
-
-def load_market_data(cfg: Config, cache_dir: Path | None = None) -> pd.DataFrame:
-    """Data of the one-ticker report; both series come from Yahoo Finance."""
-    fetch_start = (pd.Timestamp(cfg.start) - pd.Timedelta(days=cfg.warmup_days)).date().isoformat()
-    fetch_end = (pd.Timestamp(cfg.end) + pd.Timedelta(days=cfg.forward_days)).date().isoformat()
-    if cfg.vix_ticker.lstrip("^").upper() in HOLDOUT_INDEXES:
-        guard.require_open(fetch_end)
-    log.info("Loading %s and %s from %s to %s", cfg.ticker, cfg.vix_ticker, fetch_start, fetch_end)
-
-    asset = validate_ohlc(adjust_for_dividends(load_history(cfg.ticker, fetch_start, fetch_end, cache_dir)))
-    vix = load_history(cfg.vix_ticker, fetch_start, fetch_end, cache_dir)
-
-    columns = [*PRICE_COLUMNS, "Close_Unadjusted", "Volume"]
-    data = asset[columns].join(vix["Close"].rename("VIX"), how="left")
-    missing = int(data["VIX"].isna().sum())
-    if missing:
-        log.warning("VIX is missing for %d %s sessions", missing, cfg.ticker)
-    return data
