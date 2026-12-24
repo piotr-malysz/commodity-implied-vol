@@ -1,10 +1,11 @@
 """Command line: impvol data | run --sample research|holdout | figures | report."""
 import argparse
 import logging
+import sys
 
 import pandas as pd
 
-from . import data, report, study
+from . import data, guard, report, study
 from .config import RESULTS, SAMPLES
 
 
@@ -56,5 +57,9 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
-    args.func(args)
+    try:
+        args.func(args)
+    except (guard.AlreadyScored, guard.NotScoredYet) as refusal:
+        print(refusal, file=sys.stderr)
+        return 1
     return 0

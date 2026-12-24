@@ -28,7 +28,8 @@ def marker(sample: str, results: Path = RESULTS) -> Path:
 def require_unscored(sample: str, force: bool = False, results: Path = RESULTS) -> None:
     if sample in SCORE_ONCE and marker(sample, results).exists() and not force:
         note = marker(sample, results).read_text().strip()
-        raise AlreadyScored(f"the {sample} was scored already ({note}); a rerun needs --force")
+        raise AlreadyScored(f"The {sample} was scored already; a rerun needs --force and is recorded in "
+                            f"{marker(sample, results)}:\n{note}")
 
 
 def mark_scored(sample: str, results: Path = RESULTS, note: str = "") -> None:
@@ -42,5 +43,5 @@ def mark_scored(sample: str, results: Path = RESULTS, note: str = "") -> None:
 def require_open(last_day, results: Path = RESULTS) -> None:
     """Stops other commands from reading the volatility indexes of oil and gold inside a holdout not yet scored."""
     if str(last_day)[:10] >= SAMPLES["holdout"].start and not marker("holdout", results).exists():
-        raise NotScoredYet(f"data to {str(last_day)[:10]} would read the holdout, which starts on "
+        raise NotScoredYet(f"Data to {str(last_day)[:10]} would read the holdout, which starts on "
                            f"{SAMPLES['holdout'].start} and has not been scored yet")

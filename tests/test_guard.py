@@ -1,7 +1,7 @@
 import pytest
 
-from impvol import guard
-from impvol.config import Config
+from impvol import cli, guard
+from impvol.config import RESULTS, Config
 from impvol.data import load_market_data
 
 
@@ -13,6 +13,14 @@ def test_the_holdout_is_scored_once(tmp_path):
     guard.require_unscored("holdout", force=True, results=tmp_path)
     guard.mark_scored("holdout", tmp_path, note="rerun")
     assert len(guard.marker("holdout", tmp_path).read_text().splitlines()) == 2
+
+
+def test_the_command_refuses_a_second_run_with_a_message(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("impvol.study.compute", lambda *a, **k: pytest.fail("read the data"))
+    guard.mark_scored("holdout", RESULTS)
+    assert cli.main(["run", "--sample", "holdout"]) == 1
+    assert "scored already" in capsys.readouterr().err
 
 
 def test_the_research_sample_can_be_rerun(tmp_path):
