@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from impvol.config import Config
+from impvol import forecast
+from impvol.config import Config, Sample
 from impvol.estimators import build_results
 from impvol.forecast import (
     BASE_FEATURES,
@@ -104,3 +105,26 @@ def test_diebold_mariano_sign_and_size():
     zero = pd.Series(np.zeros(500))
     rejections = [diebold_mariano(pd.Series(rng.normal(0, 1, 500)), zero, 5)[1] < 0.05 for _ in range(300)]
     assert 0.02 < np.mean(rejections) < 0.09
+
+
+def test_study_models_learn_from_the_same_days(results):
+    late = results.copy()
+    late.iloc[:700, late.columns.get_loc("vix")] = np.nan  # the index starts later than the prices
+    f = forecast.study({"X": late}, horizons=(5,))["X", 5]
+    first = {m: late.index.get_loc(f[m].first_valid_index()) for m in ("HAR", "HAR + implied")}
+    assert first["HAR"] == first["HAR + implied"] >= 700 + 500
+
+
+def test_study_table_compares_every_model_on_the_same_days(results):
+    f = forecast.study({"X": results}, horizons=(5,))
+    end = str(results.index[1200].date())
+    t = forecast.table(f, Sample("2010-01-01", end)).set_index("model")
+    assert t["days"].nunique() == 1
+    assert t.loc["HAR + implied", "bp_over_ewma_lo90"] < t.loc["HAR + implied", "bp_over_ewma"]
+    assert np.isnan(t.loc["HAR", "t"])
+
+
+def test_utility_is_highest_with_perfect_foresight():
+    x = pd.Series([1.0, 2.0, 0.5])
+    assert forecast.utility(x, x).tolist() == pytest.approx([400.0] * 3)
+    assert (forecast.utility(x, 1.5 * x) < 400).all() and (forecast.utility(x, 0.7 * x) < 400).all()
