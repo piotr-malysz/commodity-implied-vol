@@ -1,1 +1,2 @@
 commit 39f003bc2c4efa09e84d419e07758f6fde3a445f at 2026-12-24T12:29:45+00:00
+commit 1e0f362f9a2ff92088c352acc8a10ad5a6f9f6e2 at 2026-12-24T12:30:39+00:00 - read again: H1, H2, H4, H5 and the limits from the index recomputed with a second implementation, no change

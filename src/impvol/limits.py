@@ -10,8 +10,9 @@ the previous close and parameters set each January:
 - market model + implied: both variances combined with weights from the past, then the same kind of multiple.
 
 Limits are compared by the joint loss of VaR and expected shortfall. For a limit that keeps its promise the mean loss is
-the mean of ln(expected shortfall), so a loss lower by 0.03 is worth as much as a limit 3% tighter with the same safety.
-Only differences count: the level of the loss depends on the unit of the returns.
+the mean of ln(expected shortfall), so a change d is worth as much as a limit changed by exp(d) - 1 at the same safety:
+3% tighter for d = -0.03, 22% for d = -0.25. Only differences count: the level of the loss depends on the unit of the
+returns.
 """
 import math
 
