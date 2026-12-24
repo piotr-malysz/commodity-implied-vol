@@ -1,5 +1,4 @@
-from dataclasses import dataclass
-
+"""H2: does implied volatility improve a HAR forecast of the variance over the next 5 and 21 sessions?"""
 import numpy as np
 import pandas as pd
 
@@ -36,33 +35,12 @@ def forward_mean_variance(results: pd.DataFrame, horizon: int) -> pd.Series:
     return forward_sum(var, horizon) / horizon
 
 
-def fit_har(
-    results: pd.DataFrame,
-    horizon: int,
-    features: list[str],
-    start: str | None = None,
-    end: str | None = None,
-):
-    import statsmodels.api as sm
-
-    data = pd.concat(
-        [np.log(forward_mean_variance(results, horizon)).rename("y"), har_features(results)[features]],
-        axis=1,
-    ).dropna()
-    if start is not None:
-        data = data.loc[data.index >= pd.Timestamp(start)]
-    if end is not None:
-        data = data.loc[data.index < pd.Timestamp(end)]
-    model = sm.OLS(data["y"], sm.add_constant(data[features]))
-    return model.fit(cov_type="HAC", cov_kwds={"maxlags": horizon})
-
-
 def out_of_sample_har(
     results: pd.DataFrame,
     horizon: int,
     features: list[str],
-    min_train: int = 250,
-    refit_every: int = 5,
+    min_train: int,
+    refit_every: int,
     rows: pd.Series | None = None,
 ) -> pd.Series:
     """Log-HAR forecasts on an expanding window. ``rows`` limits the days it may learn from."""
@@ -96,26 +74,6 @@ def qlike_series(realized: pd.Series, forecast: pd.Series) -> pd.Series:
     return ratio - np.log(ratio) - 1
 
 
-def qlike(realized: pd.Series, forecast: pd.Series) -> float:
-    return float(qlike_series(realized, forecast).mean())
-
-
-@dataclass(frozen=True)
-class MincerZarnowitz:
-    intercept: float
-    slope: float
-    r2: float
-    n: int
-
-
-def mincer_zarnowitz_log(forecast: pd.Series, realized: pd.Series) -> MincerZarnowitz:
-    data = pd.concat([np.log(forecast), np.log(realized)], axis=1).dropna()
-    data.columns = ["x", "y"]
-    slope, intercept = np.polyfit(data["x"], data["y"], 1)
-    r2 = float(data.corr().iloc[0, 1] ** 2)
-    return MincerZarnowitz(float(intercept), float(slope), r2, len(data))
-
-
 def make_forecasts(results: pd.DataFrame, horizon: int, min_train: int, refit_every: int,
                    rows: pd.Series | None = None) -> dict[str, pd.Series]:
     """Forecasts of the mean daily variance over the next ``horizon`` sessions, by day of origin."""
@@ -130,45 +88,8 @@ def make_forecasts(results: pd.DataFrame, horizon: int, min_train: int, refit_ev
     return out
 
 
-def evaluate_forecasts(
-    results: pd.DataFrame,
-    horizon: int,
-    min_train: int,
-    refit_every: int,
-    start: str | None = None,
-    end: str | None = None,
-    reference: str = "HAR",
-) -> pd.DataFrame:
-    realized = forward_mean_variance(results, horizon)
-    forecasts = make_forecasts(results, horizon, min_train, refit_every)
-    common = pd.concat([realized, *forecasts.values()], axis=1).dropna().index
-    if start is not None:
-        common = common[common >= pd.Timestamp(start)]
-    if end is not None:
-        common = common[common < pd.Timestamp(end)]
-    if len(common) == 0:
-        raise ValueError("No overlapping out-of-sample forecasts in the requested period")
-    rows = []
-    losses = {name: qlike_series(realized.loc[common], f.loc[common]) for name, f in forecasts.items()}
-    for name, forecast in forecasts.items():
-        mz = mincer_zarnowitz_log(forecast.loc[common], realized.loc[common])
-        t, p = diebold_mariano(losses[name], losses[reference], lags=horizon) if name != reference else (np.nan, np.nan)
-        rows.append(
-            {
-                "model": name,
-                "qlike": float(losses[name].mean()),
-                f"dm_t_vs_{reference}": t,
-                "dm_p": p,
-                "mz_slope": mz.slope,
-                "mz_r2": mz.r2,
-                "n": mz.n,
-            }
-        )
-    return pd.DataFrame(rows).set_index("model")
-
-
 def study(results: dict[str, pd.DataFrame], horizons=HORIZONS) -> dict[tuple[str, int], pd.DataFrame]:
-    """H2: forecasts for every market and horizon, next to what followed (column ``realized``).
+    """Forecasts for every market and horizon, next to what followed (column ``realized``).
 
     All models learn from the same days, those with an index: otherwise HAR alone would have a longer history."""
     out = {}
@@ -199,7 +120,7 @@ def table(forecasts: dict[tuple[str, int], pd.DataFrame], sample: Sample, episod
         for m in loss:
             row = {"market": ticker, "horizon": h, "model": m, "days": len(f), "qlike": float(loss[m].mean())}
             if m != "HAR":
-                t = diebold_mariano(loss[m], loss["HAR"], lags=h)[0]
+                t = diebold_mariano(loss[m], loss["HAR"], lags=h)
                 row |= {"against_har": loss[m].mean() / loss["HAR"].mean() - 1, "t": t, "p_one_sided": p_better(t)}
             for other, name in (("HAR", "har"), ("EWMA (60d half-life)", "ewma")):
                 if m == "HAR + implied" or (m == "HAR" and name == "ewma"):

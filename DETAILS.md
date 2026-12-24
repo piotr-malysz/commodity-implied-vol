@@ -2,7 +2,7 @@
 
 The short version is in [README.md](README.md). This file holds the full write-up.
 
-Contents: [Data](#data) · [Hypotheses and decision rules](#hypotheses-and-decision-rules) · [Method](#method) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Related literature](#related-literature) · [SPY and VIX, the reference](#spy-and-vix-the-reference) · [Files](#files) · [Usage](#usage) · [References](#references)
+Contents: [Data](#data) · [Hypotheses](#hypotheses) · [Method](#method) · [Results](#results) · [What this means for a portfolio manager](#what-this-means-for-a-portfolio-manager) · [Limitations](#limitations) · [Related literature](#related-literature) · [Files](#files) · [Usage](#usage) · [References](#references)
 
 Options carry the market's own forecast of volatility. Cboe turns the options on two funds into indexes: OVX for oil
 (USO) and GVZ for gold (GLD). The study asks which decisions of a commodity portfolio manager they improve: the forecast
@@ -18,11 +18,7 @@ of risk, the limits of positions, their size, or the choice of protection.
 | SPY, VIX | a reference with a known answer | Yahoo Finance, FRED |
 
 - **Funds instead of futures.** The indexes price options on the funds, and both close at about the same time, while
-  futures settle hours earlier. The funds are free and anyone can download the same numbers. The roll-adjusted futures
-  of [egarch-x-skewt](https://github.com/piotr-malysz/egarch-x-skewt) and
-  [commodity-vol-targeting](https://github.com/piotr-malysz/commodity-vol-targeting) are not used: on 5 December 2026
-  their author [took the file out](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/CHANGELOG.md) of his
-  repository and now asks users for their own licensed copy.
+  futures settle hours earlier. The funds are free and anyone can download the same numbers.
 - **Snapshots.** Prices are adjusted for splits and dividends. Every file is stored on the first download and its
   SHA-256 is in [results/data.csv](results/data.csv). Nothing is redistributed: the index values are Cboe's. A second
   download gives the same files except SPY, whose adjusted prices differ in the sixth decimal; all tables but the rows
@@ -30,43 +26,28 @@ of risk, the limits of positions, their size, or the choice of protection.
 - **Checks.** From 2019 all seven funds have the same 1,989 sessions, no duplicates, no empty bars, and a value of the
   index on every one of them. In BNO 27 early sessions without trading are dropped.
 
-## Hypotheses and decision rules
+## Hypotheses
 
-Written down on the research sample and committed before the holdout was read (commit `703262e`). The research sample
-ends on 31 December 2018. The holdout runs from January 2019 to November 2026 and was scored once: the code refuses a
-second run and [results/.scored_holdout](results/.scored_holdout) records the commit and the time. It was read once more
-to recompute H1, H2, H4, H5 and the limits from the index with a second, separately written program, which gave the same
-numbers. A window of several sessions belongs to a sample only if all of it does.
+The research sample ends on 31 December 2018; the holdout runs from January 2019 to November 2026. The holdout was
+scored once: the code refuses a second run, and [results/.scored_holdout](results/.scored_holdout) records the commit
+and a later reading that checked the numbers with a second program. A window of several sessions belongs to a sample
+only if all of it does.
 
-| | Hypothesis | It holds if | Power |
-|---|---|---|---|
-| H1 | Options are dear: mean ln(realized / implied variance) over the next 21 sessions is below zero | the 90% block bootstrap interval is below zero | near 100% |
-| H2 | The index improves a HAR forecast of variance over the next 5 and 21 sessions | QLIKE is lower, one-sided Diebold-Mariano test at 5% after Holm over the four tests | oil 100% and 95%, gold 100% and 58% |
-| H3 | A one-day limit set from the index beats the GARCH of egarch-x-skewt | the joint loss of VaR and expected shortfall is lower, same test, four tests; and also with the index one day older | oil long 73%, short 29%; gold long 81%, short 95% |
-| H4 | Positions sized by the index keep a book closer to its risk target than the 60-day rule | the 90% interval of the change in volatility of volatility is below zero | long-only 100%, trend 81% |
-| H5 | A put is better than a smaller position with the same expected shortfall | the 90% interval of the put's payout minus its price is above zero | oil 9%, gold 0% |
+| | Hypothesis | It holds if |
+|---|---|---|
+| H1 | Options are dear: mean ln(realized / implied variance) over the next 21 sessions is below zero | the 90% block bootstrap interval is below zero |
+| H2 | The index improves a HAR forecast of variance over the next 5 and 21 sessions | QLIKE is lower, one-sided Diebold-Mariano test at 5% after Holm over the four tests |
+| H3 | A one-day limit set from the index beats the GARCH of [egarch-x-skewt](https://github.com/piotr-malysz/egarch-x-skewt) | the joint loss of VaR and expected shortfall is lower, same test, four tests; and also with the index one day older |
+| H4 | Positions sized by the index keep a book closer to its risk target than the 60-day rule | the 90% interval of the change in volatility of volatility is below zero |
+| H5 | A put is better than a smaller position with the same expected shortfall | the 90% interval of the put's payout minus its price is above zero |
 
-Power is the chance to pass if the effect is as large as in the research sample, before Holm, so it is an upper bound.
-H5 is not expected to hold; the question is how much a put costs. As a control, OVX should not improve the forecast of
-natural gas.
+As a control, OVX should not improve the forecast of natural gas.
 
-A use is recommended only if its tests hold on the holdout; where the second version below disagrees, the answer says
-so.
-
-Four points were settled in advance:
-
-1. **Extreme episodes.** The holdout contains the pandemic and the oil supply shock that began with the hostilities in
-   the Middle East on 28 February 2026, described in notes by Federal Reserve staff as the largest in history
-   ([3 September 2026](https://www.federalreserve.gov/econres/notes/feds-notes/revisiting-the-forecasting-potential-of-futures-prices-20260903.html),
-   [9 October 2026](https://www.federalreserve.gov/econres/notes/feds-notes/convenience-yields-risk-premiums-and-the-interpretation-of-oil-futures-prices-during-geo-conflict-20261009.html)).
-   The main result includes both. A second version leaves out March to June 2020 and everything from 28 February 2026.
-2. **Thirty days against one.** The indexes look a month ahead, a limit one day. The scale and the tail that turn one
-   into the other come from past data only.
-3. **Closing times.** The index can close a few minutes after the fund, so H3 must also hold with an index one day
-   older.
-4. **What was known before.** A preprint reports gold forecasts with GVZ for 2021 to 2026: a higher out-of-sample R²,
-   not significantly ([Hysa 2026](https://doi.org/10.2139/ssrn.6978741), not read in full). The holdout is therefore not
-   completely blind for gold.
+**Extreme episodes.** The holdout contains the pandemic and the oil supply shock that began with the hostilities in the
+Middle East on 28 February 2026, described in notes by Federal Reserve staff as the largest in history
+([3 September 2026](https://www.federalreserve.gov/econres/notes/feds-notes/revisiting-the-forecasting-potential-of-futures-prices-20260903.html),
+[9 October 2026](https://www.federalreserve.gov/econres/notes/feds-notes/convenience-yields-risk-premiums-and-the-interpretation-of-oil-futures-prices-during-geo-conflict-20261009.html)).
+The main result includes both. A second version leaves out March to June 2020 and everything from 28 February 2026.
 
 ## Method
 
@@ -86,9 +67,11 @@ short apart:
 | Implied | yesterday's index as a daily volatility | average of the market's own past worst 2.5% of days, in units of the index |
 | Market model + implied | both, weighted by their past fit | as for implied |
 
-Everything is set each January on past data. Limits are compared by the loss of Fissler and Ziegel (2016). For a limit
-that keeps its promise the mean loss is the mean log of the expected shortfall, so a change d is worth as much as a
-limit changed by exp(d) - 1 at the same safety: 3% tighter for d = -0.03, 22% for d = -0.25. The market model is taken
+Everything is set each January on past data. The index looks a month ahead and a limit one day, so the multiple that
+turns one into the other comes from the past as well. The index can also close a few minutes after the fund, which is
+why H3 must hold with an index one day older too. Limits are compared by the loss of Fissler and Ziegel (2016). For a
+limit that keeps its promise the mean loss is the mean log of the expected shortfall, so a change d is worth as much as
+a limit changed by exp(d) - 1 at the same safety: 3% tighter for d = -0.03, 22% for d = -0.25. The market model is taken
 over from egarch-x-skewt; its limits for USO and GLD to 2018 agree with the original within 0.3%.
 
 **Position sizes.** Two books of USO, BNO, UGA and GLD, the funds whose forecasts the index improves in the research
@@ -251,8 +234,8 @@ A put for the next 21 sessions, in % of the fund's price:
 - **Two indexes.** The study says nothing about agriculture or industrial metals.
 - **One holdout.** It holds one pandemic and one war. It is used up: anything tried on these years from now on is
   exploratory.
-- **The research sample shaped the rules,** and for gold a preprint had already used part of the holdout. Only a new
-  sample would be fully independent.
+- **The rules come from the research sample,** so only the holdout is independent of them, and for gold a preprint had
+  already used part of it ([Hysa 2026](https://doi.org/10.2139/ssrn.6978741), not read in full).
 - **H3 is close to undecided in oil.** With the effect of the research sample the test had a power of 73% for long and
   29% for short positions, so "not proven" does not mean "no gain".
 - **Funds, not futures.** USO held the front WTI contract until April 2020 and several months since then, so it moves
@@ -284,38 +267,14 @@ A put for the next 21 sessions, in % of the fund's price:
 - **Protection.** For the S&P 500 Israelov (2018, not read in full) shows that a smaller position limits drawdowns
   better than puts once options carry a premium.
 
-## SPY and VIX, the reference
-
-The repository started as a comparison of VIX with the volatility of SPY, and that program is still here as `impvol
-report`. It estimates daily variance from open, high, low and close (Parkinson, Garman-Klass, Rogers-Satchell,
-Garman-Klass plus the overnight gap, Yang-Zhang, with an optional correction for the bid-ask spread), compares it with
-the index and tests forecasts out of sample. For SPY from 2005 to 2024, 5,033 sessions:
-
-| Forecast | QLIKE, 5 sessions | t against HAR | QLIKE, 21 sessions | t against HAR |
-|---|---|---|---|---|
-| Random walk (22-day mean) | 0.348 | 6.3 | 0.433 | 3.9 |
-| EWMA, 60-day half-life | 0.456 | 5.9 | 0.487 | 2.4 |
-| HAR | 0.257 | | 0.334 | |
-| HAR with leverage and volume | 0.236 | -4.6 | 0.320 | -2.5 |
-| HAR with VIX | 0.215 | -5.6 | 0.324 | -0.8 |
-
-- VIX was above the volatility of the next 21 sessions on 84% of days, by a median 4.3 points.
-- VIX helps over 5 sessions, not measurably over 21.
-- **Two years are not enough.** From June 2019 to May 2021 the median gap is 6.9 points and the gain of VIX over HAR has
-  t = -0.6.
-- The Corwin-Schultz spread correction does not suit SPY: its spread of about one cent is far below what daily ranges
-  can resolve, so the default is no correction.
-
-The full output is in [results/spy](results/spy).
-
 ## Files
 
 | File in `src/impvol/` | Holds |
 |---|---|
-| `config.py` | every fixed choice: markets, samples, horizons, test levels |
+| `config.py` | every choice of the study: markets, samples, horizons, test levels |
 | `data.py` | snapshots from Yahoo Finance and FRED; the cut at the end of a sample |
-| `guard.py` | the holdout is scored once, and nothing reads it before |
-| `estimators.py`, `spread.py` | daily variance from open, high, low and close; the bid-ask correction |
+| `guard.py` | the holdout is scored once |
+| `estimators.py` | daily variance from open, high, low and close; the volatility that follows a day |
 | `forecast.py` | HAR with and without the index, QLIKE, utility (H2) |
 | `premium.py` | implied against realized variance (H1); exploratory test on returns |
 | `garch.py` | the market model of egarch-x-skewt |
@@ -324,9 +283,9 @@ The full output is in [results/spy](results/spy).
 | `protection.py` | puts against a smaller position (H5) |
 | `stats.py` | Diebold-Mariano, Holm, block bootstrap, Fissler-Ziegel loss, Kupiec |
 | `study.py` | one sample from data to verdicts |
-| `figures.py`, `report.py`, `cli.py` | figures, the one-ticker report, the `impvol` command |
+| `figures.py`, `cli.py` | figures, the `impvol` command |
 
-74 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
+64 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
 made-up tables, and a small copy of the whole study is run from start to finish.
 
 ## Usage
@@ -337,7 +296,6 @@ pytest -q
 impvol data                       # downloads the snapshots into data/ and compares them with results/data.csv
 impvol run --sample research      # H1 to H5 on 2007-2018, about a minute; can be rerun at will
 impvol figures
-impvol report --ticker SPY --vix-ticker "^VIX"    # one fund against one index; see impvol report --help
 ```
 
 `impvol run --sample holdout` stops with a message. `--force` overrides it, and the rerun is recorded in

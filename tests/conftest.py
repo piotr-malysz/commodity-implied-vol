@@ -3,15 +3,11 @@ import pandas as pd
 import pytest
 
 
-def simulate_ohlc(
-    n_days: int = 1500,
-    sigma_day: float = 0.01,
-    overnight_share: float = 0.2,
-    steps: int = 1000,
-    spread: float = 0.0,
-    seed: int = 7,
-) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
+@pytest.fixture(scope="session")
+def gbm_frame() -> pd.DataFrame:
+    """Bars of a random walk with a volatility of 1% a day, a fifth of the variance overnight."""
+    n_days, steps, sigma_day, overnight_share = 1500, 1000, 0.01, 0.2
+    rng = np.random.default_rng(7)
     sigma_on = sigma_day * np.sqrt(overnight_share)
     sigma_step = sigma_day * np.sqrt(1 - overnight_share) / np.sqrt(steps)
 
@@ -26,21 +22,9 @@ def simulate_ohlc(
     low = open_ * np.exp(np.minimum(paths.min(axis=1), 0.0))
     close = open_ * np.exp(day_close)
 
-    if spread > 0:
-        half = spread / 2
-        high = high * (1 + half)
-        low = low * (1 - half)
-        open_ = open_ * (1 + half * rng.choice([-1.0, 1.0], n_days))
-        close = close * (1 + half * rng.choice([-1.0, 1.0], n_days))
-
     index = pd.bdate_range("2010-01-01", periods=n_days)
     volume = np.exp(rng.normal(15, 0.3, n_days))
     return pd.DataFrame(
         {"Open": open_, "High": high, "Low": low, "Close": close, "Volume": volume, "VIX": 20.0},
         index=index,
     )
-
-
-@pytest.fixture(scope="session")
-def gbm_frame() -> pd.DataFrame:
-    return simulate_ohlc()

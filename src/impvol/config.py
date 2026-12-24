@@ -1,10 +1,6 @@
-"""Fixed choices of the study, and the options of the one-ticker report.
-
-Everything a result depends on is set here, so that a change shows in one diff.
-"""
+"""Every choice of the study. All a result depends on is set here, so that a change shows in one diff."""
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 DATA = Path("data")  # downloads, not in git
 RESULTS = Path("results")
@@ -70,24 +66,3 @@ LEVEL = 0.05  # one-sided tests, after Holm within each hypothesis
 BLOCK = 63  # sessions per block of the bootstrap
 DRAWS = 5000
 SEED = 20261224
-
-SpreadMethod = Literal["none", "tick", "corwin_schultz"]
-
-
-@dataclass(frozen=True)
-class Config:
-    """Options of `impvol report`."""
-
-    ticker: str = "SPY"
-    vix_ticker: str = "^VIX"
-    start: str = "2005-01-01"
-    end: str = "2025-01-01"
-    window: int = 21
-    har_horizon: int = 5
-    spread_method: SpreadMethod = "none"
-    tick_size: float = 0.01
-    cs_window: int = 21
-    warmup_days: int = 90
-    forward_days: int = 45
-    oos_min_train: int = 250
-    oos_refit_every: int = 5

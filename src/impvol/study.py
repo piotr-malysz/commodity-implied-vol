@@ -1,6 +1,6 @@
 """One sample from data to verdicts: the tables of H1 to H5 and whether each hypothesis holds.
 
-Hypotheses and rules are in DETAILS.md. They were fixed on the research sample, before the holdout was read.
+The hypotheses are in DETAILS.md.
 """
 import json
 import logging
@@ -23,7 +23,6 @@ from .config import (
     REFERENCE,
     RESULTS,
     SAMPLES,
-    Config,
     Sample,
 )
 from .data import load_market
@@ -36,7 +35,7 @@ log = logging.getLogger(__name__)
 def compute(name: str, cuts: dict | None = None, cache_dir: Path = DATA) -> dict[str, pd.DataFrame]:
     """Every table of one sample. Data after the sample's last day are cut off before anything is calculated."""
     sample = SAMPLES[name]
-    results = {t: build_results(load_market(t, sample.end, cache_dir), Config()) for t in MARKETS}
+    results = {t: build_results(load_market(t, sample.end, cache_dir)) for t in MARKETS}
     log.info("variance forecasts")
     forecasts = forecast.study(results)
     log.info("limits")

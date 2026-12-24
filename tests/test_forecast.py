@@ -3,22 +3,16 @@ import pandas as pd
 import pytest
 
 from impvol import forecast
-from impvol.config import Config, Sample
+from impvol.config import Sample
 from impvol.estimators import build_results
-from impvol.forecast import (
-    BASE_FEATURES,
-    FULL_FEATURES,
-    IV_FEATURES,
-    evaluate_forecasts,
-    mincer_zarnowitz_log,
-    out_of_sample_har,
-    qlike,
-)
+from impvol.forecast import BASE_FEATURES, FULL_FEATURES, IV_FEATURES, out_of_sample_har, qlike_series
+
+ALL_DAYS = Sample("2010-01-01", "2030-12-31")
 
 
 @pytest.fixture(scope="module")
 def results(gbm_frame):
-    return build_results(gbm_frame, Config())
+    return build_results(gbm_frame)
 
 
 @pytest.mark.parametrize("features", [FULL_FEATURES, IV_FEATURES])
@@ -45,7 +39,7 @@ def test_out_of_sample_har_waits_for_minimum_training_set(results):
 
 
 def test_har_forecasts_constant_variance_well(results):
-    table = evaluate_forecasts(results, horizon=5, min_train=250, refit_every=10)
+    table = forecast.table(forecast.study({"X": results}, horizons=(5,)), ALL_DAYS).set_index("model")
     assert set(table.index) == {
         "random walk (22d mean)",
         "EWMA (60d half-life)",
@@ -70,41 +64,14 @@ def test_implied_volatility_helps_when_it_knows_the_next_days():
         },
         index=pd.bdate_range("2010-01-01", periods=n),
     )
-    table = evaluate_forecasts(frame, horizon, min_train=250, refit_every=10)
+    table = forecast.table(forecast.study({"X": frame}, horizons=(horizon,)), ALL_DAYS).set_index("model")
     assert table.loc["HAR + implied", "qlike"] < 0.5 * table.loc["HAR", "qlike"]
 
 
 def test_qlike_is_zero_for_perfect_forecast():
     x = pd.Series([1.0, 2.0, 3.0])
-    assert qlike(x, x) == pytest.approx(0.0)
-    assert qlike(x, x * 2) > 0
-
-
-def test_mincer_zarnowitz_recovers_known_relation():
-    rng = np.random.default_rng(1)
-    forecast = pd.Series(np.exp(rng.normal(0, 1, 500)))
-    realized = np.exp(0.5 + 0.8 * np.log(forecast))
-    mz = mincer_zarnowitz_log(forecast, realized)
-    assert mz.intercept == pytest.approx(0.5)
-    assert mz.slope == pytest.approx(0.8)
-    assert mz.r2 == pytest.approx(1.0)
-
-
-def test_diebold_mariano_sign_and_size():
-    import numpy as np
-    import pandas as pd
-
-    from impvol.forecast import diebold_mariano
-
-    rng = np.random.default_rng(0)
-    idx = pd.RangeIndex(2000)
-    base = pd.Series(rng.exponential(1.0, 2000), index=idx)
-    worse = base + 0.2 + pd.Series(rng.normal(0, 0.5, 2000), index=idx)
-    t, p = diebold_mariano(worse, base, lags=5)
-    assert t > 3 and p < 0.01
-    zero = pd.Series(np.zeros(500))
-    rejections = [diebold_mariano(pd.Series(rng.normal(0, 1, 500)), zero, 5)[1] < 0.05 for _ in range(300)]
-    assert 0.02 < np.mean(rejections) < 0.09
+    assert qlike_series(x, x).tolist() == pytest.approx([0.0] * 3)
+    assert (qlike_series(x, x * 2) > 0).all() and (qlike_series(x, x / 2) > 0).all()
 
 
 def test_study_models_learn_from_the_same_days(results):

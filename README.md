@@ -7,8 +7,8 @@ for: forecasting risk, setting limits, sizing positions, or deciding when to buy
 over a good GARCH its gain is proven only for long positions in gold. Puts bought at that volatility are no better than
 a smaller position: since 2019 they earned back their price in oil only in 2020 and in gold in no year.
 
-OVX (oil) and GVZ (gold) against the usual tools. The rules were fixed on the years 2007 to 2018. The holdout, January
-2019 to November 2026, was scored once; it contains the pandemic and the oil shock of 2026.
+OVX (oil) and GVZ (gold) against the usual tools. Research sample 2007 to 2018; holdout January 2019 to November 2026,
+scored once. The holdout contains the pandemic and the oil shock of 2026.
 
 ## Key results
 
@@ -60,13 +60,12 @@ impvol run --sample research      # about a minute
 impvol figures
 ```
 
-`impvol run --sample holdout` is refused: the sample has been scored. The first program of this repository, one fund
-against its volatility index, is `impvol report`, by default SPY and VIX.
+`impvol run --sample holdout` is refused: the sample has been scored.
 
 ## More
 
-- [DETAILS.md](DETAILS.md): hypotheses and rules, method, every result, what it means for a portfolio manager,
-  limitations, literature
+- [DETAILS.md](DETAILS.md): hypotheses, method, every result, what it means for a portfolio manager, limitations,
+  literature
 - [results/](results/README.md): all tables; `verdicts.csv` in each sample holds the tests above
 
 ## Data and licence

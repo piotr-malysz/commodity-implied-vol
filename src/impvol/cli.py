@@ -1,11 +1,11 @@
-"""Command line: impvol data | run --sample research|holdout | figures | report."""
+"""Command line: impvol data | run --sample research|holdout | figures."""
 import argparse
 import logging
 import sys
 
 import pandas as pd
 
-from . import data, guard, report, study
+from . import data, guard, study
 from .config import RESULTS, SAMPLES
 
 
@@ -48,9 +48,6 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--reason", default="", help="note for the record of a rerun")
     r.set_defaults(func=_run)
     sub.add_parser("figures", parents=[cache], help="the figures, from the tables").set_defaults(func=_figures)
-    one = sub.add_parser("report", help="one ticker against its volatility index, SPY and VIX by default")
-    report.add_arguments(one)
-    one.set_defaults(func=report.run)
     return p
 
 
@@ -59,7 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
     try:
         args.func(args)
-    except (guard.AlreadyScored, guard.NotScoredYet) as refusal:
+    except guard.AlreadyScored as refusal:
         print(refusal, file=sys.stderr)
         return 1
     return 0
