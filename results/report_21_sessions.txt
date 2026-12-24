@@ -1,0 +1,32 @@
+Period 2005-01-03 .. 2024-12-31, 5033 sessions, spread method: none
+Mean annualized vol: close-to-close 19.1%, GK + overnight 19.4% (variance ratio 1.03)
+Mean VIX 19.2, mean RV over next 21 sessions 15.6
+VIX minus forward RV: mean 3.5 pp, median 4.3 pp, VIX above forward RV in 84% of sessions
+
+Forecasting RV over the next 21 sessions, log Mincer-Zarnowitz (ideal: a=0, b=1):
+  VIX                      a= -0.35  b= 1.03  R2=0.55  n=5033
+  Yang-Zhang 21d           a=  0.77  b= 0.70  R2=0.45  n=5033
+  GK + overnight 21d       a=  0.75  b= 0.70  R2=0.46  n=5033
+  close-to-close 21d       a=  0.92  b= 0.65  R2=0.42  n=5033
+
+In-sample log-HAR with leverage and volume, horizon 21 sessions, Newey-West t-stats:
+                  coef       t
+const           -3.589 -10.549
+log_rv_d         0.033   1.728
+log_rv_w         0.145   3.631
+log_rv_m         0.454   8.784
+r_neg_d         -5.408  -5.795
+r_neg_w        -32.658  -5.062
+log_volume_rel   0.167   2.261
+  R2 = 0.580, n = 5033
+  A 1% down day scales the forecast variance by 1.13
+
+Out-of-sample forecasts of mean daily variance over the next 21 sessions (expanding window, refit every 5 sessions, lower QLIKE is better;
+ Diebold-Mariano t with Newey-West lags = 21, t > 0: worse than HAR):
+                         qlike  dm_t_vs_HAR   dm_p  mz_slope  mz_r2     n
+model                                                                    
+random walk (22d mean)   0.433        3.946  0.000     0.714  0.508  4804
+EWMA (60d half-life)     0.487        2.445  0.014     0.755  0.400  4804
+HAR                      0.334          NaN    NaN     0.873  0.537  4804
+HAR + leverage + volume  0.320       -2.524  0.012     0.867  0.558  4804
+HAR + implied            0.324       -0.790  0.430     0.907  0.581  4804
