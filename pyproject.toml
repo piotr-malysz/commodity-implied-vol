@@ -3,7 +3,7 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "realized-vol"
+name = "commodity-implied-vol"
 version = "0.1.0"
 description = "Daily OHLC realized volatility estimators compared with VIX implied volatility"
 readme = "README.md"
@@ -20,10 +20,10 @@ dependencies = [
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
-realized-vol = "realized_vol.cli:main"
+impvol = "impvol.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/realized_vol"]
+packages = ["src/impvol"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -38,4 +38,4 @@ target-version = "py310"
 select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["realized_vol"]
+known-first-party = ["impvol"]

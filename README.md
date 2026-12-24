@@ -38,7 +38,7 @@ ranges can resolve, so the default is no spread correction.
 
 ![SPY realized volatility against VIX](results/realized_vol_vs_vix.png)
 
-*SPY realized volatility against VIX, and VIX minus the volatility of the next 21 sessions (`realized-vol`, default
+*SPY realized volatility against VIX, and VIX minus the volatility of the next 21 sessions (`impvol report`, default
 settings).*
 
 ## How it was done

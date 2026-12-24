@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from realized_vol.data import adjust_for_dividends, validate_ohlc
+from impvol.data import adjust_for_dividends, validate_ohlc
 
 
 def make_frame(rows):

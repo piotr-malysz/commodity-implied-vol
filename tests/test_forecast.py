@@ -2,9 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from realized_vol.config import Config
-from realized_vol.estimators import build_results
-from realized_vol.forecast import (
+from impvol.config import Config
+from impvol.estimators import build_results
+from impvol.forecast import (
     BASE_FEATURES,
     FULL_FEATURES,
     IV_FEATURES,
@@ -93,7 +93,7 @@ def test_diebold_mariano_sign_and_size():
     import numpy as np
     import pandas as pd
 
-    from realized_vol.forecast import diebold_mariano
+    from impvol.forecast import diebold_mariano
 
     rng = np.random.default_rng(0)
     idx = pd.RangeIndex(2000)
