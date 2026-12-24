@@ -1,0 +1,13 @@
+market,index_against_forecast,days,price_pct,payoff_pct,net_pp,version
+USO,low,585,1.3843,1.50848,0.12417,all
+USO,middle,529,1.30088,1.2903,-0.0105757,all
+USO,high,855,1.70678,1.22306,-0.483722,all
+GLD,low,475,0.0588057,0.0295788,-0.0292268,all
+GLD,middle,638,0.0794448,0.0536413,-0.0258036,all
+GLD,high,856,0.114532,0.0293326,-0.0851995,all
+USO,low,491,0.971605,0.111529,-0.860076,without episodes
+USO,middle,454,0.926314,0.360987,-0.565327,without episodes
+USO,high,729,1.10301,0.490941,-0.612066,without episodes
+GLD,low,431,0.0252184,0,-0.0252184,without episodes
+GLD,middle,532,0.0327976,0,-0.0327976,without episodes
+GLD,high,711,0.0644123,5.04843e-05,-0.0643618,without episodes
