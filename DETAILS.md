@@ -27,12 +27,12 @@ pip install -e ".[dev]"
 ## Run
 
 ```bash
-realized-vol                                          # SPY and VIX, 2005 to 2024, forecasts for the next 5 sessions
-realized-vol --har-horizon 21                         # the same for the next 21 sessions, the horizon of VIX
-realized-vol --start 2019-06-01 --end 2021-06-01      # any other window
+impvol report                                         # SPY and VIX, 2005 to 2024, forecasts for the next 5 sessions
+impvol report --har-horizon 21                        # the same for the next 21 sessions, the horizon of VIX
+impvol report --start 2019-06-01 --end 2021-06-01     # any other window
 ```
 
-Outputs `output/report.txt`, `output/results.csv` and `output/realized_vol_vs_vix.png`. Run `realized-vol --help` for all options.
+Outputs `output/report.txt`, `output/results.csv` and `output/realized_vol_vs_vix.png`. Run `impvol report --help` for all options.
 
 Prices are stored in `--cache-dir` (default `data/`) and reused, so reruns see the same data. The out-of-sample table
 reports a Diebold-Mariano t against HAR with Newey-West lags equal to the forecast horizon, because targets of several

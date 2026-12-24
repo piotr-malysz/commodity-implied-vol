@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 from conftest import simulate_ohlc
 
-from realized_vol.estimators import daily_variance_components
-from realized_vol.spread import apply_spread_correction, corwin_schultz_spread, estimate_spread
+from impvol.estimators import daily_variance_components
+from impvol.spread import apply_spread_correction, corwin_schultz_spread, estimate_spread
 
 
 def test_corwin_schultz_recovers_a_wide_spread():
