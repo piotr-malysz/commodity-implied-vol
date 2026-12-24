@@ -1,0 +1,7 @@
+market,index_against_forecast,days,price_pct,payoff_pct,net_pp,version
+USO,low,797,0.693717,0.717503,0.0237861,all
+USO,middle,797,0.669042,0.80728,0.138238,all
+USO,high,797,0.905294,0.751044,-0.154249,all
+GLD,low,708,0.0346922,0.0640502,0.029358,all
+GLD,middle,707,0.0631248,0.0220614,-0.0410634,all
+GLD,high,708,0.0905061,0.00865252,-0.0818536,all
