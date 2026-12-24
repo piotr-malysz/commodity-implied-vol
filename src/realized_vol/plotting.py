@@ -40,11 +40,14 @@ def plot_vol_vs_vix(results: pd.DataFrame, ticker: str, window: int, path: Path)
         ("rv_yz_roll", f"Yang-Zhang RV, last {window} sessions"),
         ("rv_fwd", f"Close-to-close RV, next {window} sessions"),
     ]
+    linewidth = 1.8 if len(results) < 1000 else 1.0
     for (column, label), color in zip(series, SERIES, strict=True):
-        top.plot(results.index, results[column], color=color, linewidth=1.8, label=label)
+        top.plot(results.index, results[column], color=color, linewidth=linewidth, label=label)
     top.set_ylabel("annualized volatility, %", color=INK_SECONDARY, fontsize=9)
-    top.set_title(f"{ticker}: realized volatility vs VIX", loc="left", color=INK, fontsize=12)
-    top.legend(frameon=False, fontsize=9, labelcolor=INK_SECONDARY, loc="upper right")
+    top.set_title(f"{ticker}: realized volatility vs VIX", loc="left", color=INK, fontsize=12, pad=26)
+    top.legend(
+        frameon=False, fontsize=9, labelcolor=INK_SECONDARY, loc="lower left", bbox_to_anchor=(-0.01, 1), ncols=3
+    )
 
     vrp = results["vrp_vol"]
     bottom.fill_between(results.index, vrp, 0, where=vrp >= 0, color=POSITIVE, alpha=0.35, lw=0, interpolate=True)

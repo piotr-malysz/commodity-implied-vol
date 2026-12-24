@@ -7,6 +7,7 @@ from realized_vol.estimators import build_results
 from realized_vol.forecast import (
     BASE_FEATURES,
     FULL_FEATURES,
+    IV_FEATURES,
     evaluate_forecasts,
     mincer_zarnowitz_log,
     out_of_sample_har,
@@ -19,16 +20,18 @@ def results(gbm_frame):
     return build_results(gbm_frame, Config())
 
 
-def test_out_of_sample_har_has_no_lookahead(results):
+@pytest.mark.parametrize("features", [FULL_FEATURES, IV_FEATURES])
+def test_out_of_sample_har_has_no_lookahead(results, features):
     horizon = 5
     cutoff = 600
-    base = out_of_sample_har(results, horizon, FULL_FEATURES, min_train=250, refit_every=5)
+    base = out_of_sample_har(results, horizon, features, min_train=250, refit_every=5)
 
     shocked = results.copy()
     shocked.iloc[cutoff + 1 :, shocked.columns.get_loc("var_daily")] *= 25
     shocked.iloc[cutoff + 1 :, shocked.columns.get_loc("r_cc")] *= -5
     shocked.iloc[cutoff + 1 :, shocked.columns.get_loc("volume")] *= 10
-    moved = out_of_sample_har(shocked, horizon, FULL_FEATURES, min_train=250, refit_every=5)
+    shocked.iloc[cutoff + 1 :, shocked.columns.get_loc("vix")] *= 3
+    moved = out_of_sample_har(shocked, horizon, features, min_train=250, refit_every=5)
 
     pd.testing.assert_series_equal(base.iloc[: cutoff + 1], moved.iloc[: cutoff + 1])
     assert not np.allclose(base.iloc[cutoff + 10 :].dropna(), moved.iloc[cutoff + 10 :].dropna())
@@ -42,8 +45,32 @@ def test_out_of_sample_har_waits_for_minimum_training_set(results):
 
 def test_har_forecasts_constant_variance_well(results):
     table = evaluate_forecasts(results, horizon=5, min_train=250, refit_every=10)
-    assert set(table.index) == {"random walk (22d mean)", "HAR", "HAR + leverage + volume"}
+    assert set(table.index) == {
+        "random walk (22d mean)",
+        "EWMA (60d half-life)",
+        "HAR",
+        "HAR + leverage + volume",
+        "HAR + implied",
+    }
     assert (table["qlike"] < 0.1).all()
+
+
+def test_implied_volatility_helps_when_it_knows_the_next_days():
+    rng = np.random.default_rng(3)
+    n, horizon = 1500, 5
+    sigma = 0.01 * np.exp(0.5 * np.repeat(rng.standard_normal(n // 25 + 1), 25)[: n + horizon])
+    next_days = np.lib.stride_tricks.sliding_window_view(sigma[1:] ** 2, horizon).mean(axis=1)
+    frame = pd.DataFrame(
+        {
+            "var_daily": sigma[:n] ** 2 * rng.chisquare(5, n) / 5,
+            "r_cc": sigma[:n] * rng.standard_normal(n),
+            "volume": np.exp(rng.normal(15, 0.3, n)),
+            "vix": 100 * np.sqrt(252 * next_days[:n]),
+        },
+        index=pd.bdate_range("2010-01-01", periods=n),
+    )
+    table = evaluate_forecasts(frame, horizon, min_train=250, refit_every=10)
+    assert table.loc["HAR + implied", "qlike"] < 0.5 * table.loc["HAR", "qlike"]
 
 
 def test_qlike_is_zero_for_perfect_forecast():
