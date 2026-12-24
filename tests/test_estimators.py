@@ -2,8 +2,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from realized_vol.config import Config
-from realized_vol.estimators import (
+from impvol.config import Config
+from impvol.estimators import (
     build_results,
     daily_variance_components,
     forward_realized_vol,

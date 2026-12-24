@@ -1,3 +1,4 @@
+"""One ticker against its implied volatility index: estimators, premium and forecasts, printed and saved."""
 import argparse
 import logging
 from dataclasses import fields
@@ -9,15 +10,14 @@ import pandas as pd
 from .config import Config
 from .data import load_market_data
 from .estimators import annualized_vol_pct, build_results
+from .figures import plot_vol_vs_vix
 from .forecast import FULL_FEATURES, evaluate_forecasts, fit_har, mincer_zarnowitz_log
-from .plotting import plot_vol_vs_vix
 
-log = logging.getLogger("realized_vol")
+log = logging.getLogger(__name__)
 
 
-def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def add_arguments(parser: argparse.ArgumentParser) -> None:
     defaults = Config()
-    parser = argparse.ArgumentParser(description="OHLC realized volatility estimators compared with VIX.")
     parser.add_argument("--ticker", default=defaults.ticker)
     parser.add_argument("--vix-ticker", default=defaults.vix_ticker)
     parser.add_argument("--start", default=defaults.start)
@@ -36,8 +36,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--output-dir", type=Path, default=Path("output"))
     parser.add_argument("--no-plot", action="store_true")
-    parser.add_argument("-v", "--verbose", action="store_true")
-    return parser.parse_args(argv)
 
 
 def config_from_args(args: argparse.Namespace) -> Config:
@@ -96,9 +94,7 @@ def format_report(res: pd.DataFrame, full: pd.DataFrame, cfg: Config) -> str:
     return "\n".join(lines)
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv)
-    logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO, format="%(levelname)s %(message)s")
+def run(args: argparse.Namespace) -> None:
     cfg = config_from_args(args)
 
     full = build_results(load_market_data(cfg, args.cache_dir), cfg)
@@ -115,4 +111,3 @@ def main(argv: list[str] | None = None) -> int:
     if not args.no_plot:
         path = plot_vol_vs_vix(res, cfg.ticker, cfg.window, args.output_dir / "realized_vol_vs_vix.png")
         log.info("Saved %s", path)
-    return 0

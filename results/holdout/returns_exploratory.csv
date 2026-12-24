@@ -1,0 +1,5 @@
+market,days,slope_pct,t,r2,version
+USO,1969,-0.0305218,-0.0312782,4.87625e-06,all
+GLD,1969,-0.375706,-1.30725,0.00634435,all
+USO,1674,-0.0823687,-0.128418,0.000108364,without episodes
+GLD,1674,-0.482972,-1.58074,0.0130495,without episodes

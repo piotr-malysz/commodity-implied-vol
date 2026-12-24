@@ -3,27 +3,29 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "realized-vol"
+name = "commodity-implied-vol"
 version = "0.1.0"
-description = "Daily OHLC realized volatility estimators compared with VIX implied volatility"
+description = "What should a commodity portfolio manager use implied volatility for? OVX and GVZ in forecasts, limits, sizes and protection"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
-    "numpy>=1.24",
-    "pandas>=2.0",
-    "yfinance>=0.2.40",
-    "matplotlib>=3.7",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "numba>=0.60",
+    "matplotlib>=3.8",
     "statsmodels>=0.14",
+    "yfinance>=0.2.50",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
-realized-vol = "realized_vol.cli:main"
+impvol = "impvol.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/realized_vol"]
+packages = ["src/impvol"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -32,10 +34,10 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["realized_vol"]
+known-first-party = ["impvol"]
