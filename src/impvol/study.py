@@ -1,6 +1,6 @@
 """One sample from data to verdicts: the tables of H1 to H5 and whether each hypothesis holds.
 
-Hypotheses and rules are in DETAILS.md. They were fixed on the research sample, before the holdout was read.
+The hypotheses are in DETAILS.md.
 """
 import json
 import logging
