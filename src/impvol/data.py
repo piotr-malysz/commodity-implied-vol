@@ -1,15 +1,20 @@
+"""Daily bars from Yahoo Finance and volatility indexes from FRED, kept as snapshots for identical reruns."""
 import hashlib
 import logging
 import re
+import urllib.request
 from pathlib import Path
 
 import pandas as pd
 
-from .config import Config
+from . import guard
+from .config import DATA, DATA_END, DATA_START, MARKETS, Config
 
 log = logging.getLogger(__name__)
 
 PRICE_COLUMNS = ["Open", "High", "Low", "Close"]
+FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}&coed={end}"
+HOLDOUT_INDEXES = ("OVX", "GVZ")  # their closes from 2019 on are the holdout
 
 
 def download_history(ticker: str, start: str, end: str) -> pd.DataFrame:
@@ -23,11 +28,14 @@ def download_history(ticker: str, start: str, end: str) -> pd.DataFrame:
     return frame
 
 
+def _history_path(ticker: str, start: str, end: str, cache_dir: Path) -> Path:
+    return Path(cache_dir) / f"{re.sub(r'[^A-Za-z0-9]+', '', ticker)}_{start}_{end}.csv"
+
+
 def load_history(ticker: str, start: str, end: str, cache_dir: Path | None = None) -> pd.DataFrame:
     if cache_dir is None:
         return download_history(ticker, start, end)
-    safe_name = re.sub(r"[^A-Za-z0-9]+", "", ticker)
-    path = Path(cache_dir) / f"{safe_name}_{start}_{end}.csv"
+    path = _history_path(ticker, start, end, cache_dir)
     if not path.exists():
         frame = download_history(ticker, start, end)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -67,9 +75,58 @@ def validate_ohlc(frame: pd.DataFrame, tolerance: float = 1e-9) -> pd.DataFrame:
     return out
 
 
+def index_path(series: str, cache_dir: Path = DATA) -> Path:
+    return Path(cache_dir) / f"{series}_{DATA_START}_{DATA_END}.csv"
+
+
+def load_index(series: str, cache_dir: Path = DATA) -> pd.Series:
+    """Closes of a Cboe volatility index from FRED, in points; days without a value are dropped."""
+    path = index_path(series, cache_dir)
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        url = FRED.format(series=series, start=DATA_START, end=DATA_END)
+        with urllib.request.urlopen(url, timeout=60) as response:
+            path.write_bytes(response.read())
+    return pd.to_numeric(pd.read_csv(path, index_col=0, parse_dates=True).iloc[:, 0], errors="coerce").dropna()
+
+
+def _day_after(day: str) -> str:
+    return (pd.Timestamp(day) + pd.Timedelta(days=1)).date().isoformat()
+
+
+def load_market(ticker: str, end: str, cache_dir: Path = DATA) -> pd.DataFrame:
+    """Bars of one fund with the close of its volatility index (column VIX), nothing after ``end``.
+
+    The cut comes before any calculation, so a run on the research sample cannot see the holdout."""
+    fund = validate_ohlc(adjust_for_dividends(load_history(ticker, DATA_START, _day_after(DATA_END), cache_dir)))
+    index = load_index(MARKETS[ticker].index, cache_dir)
+    data = fund[[*PRICE_COLUMNS, "Close_Unadjusted", "Volume"]].loc[:end]
+    return data.join(index.loc[:end].rename("VIX"), how="left")
+
+
+def snapshots(cache_dir: Path = DATA) -> pd.DataFrame:
+    """Every file the study reads: first and last day, rows and SHA-256. Downloads what is missing."""
+    rows = []
+    for ticker in MARKETS:
+        load_history(ticker, DATA_START, _day_after(DATA_END), cache_dir)
+        rows.append((ticker, "Yahoo Finance", _history_path(ticker, DATA_START, _day_after(DATA_END), cache_dir)))
+    for series in sorted({m.index for m in MARKETS.values()}):
+        load_index(series, cache_dir)
+        rows.append((series, "FRED", index_path(series, cache_dir)))
+    table = []
+    for name, source, path in rows:
+        days = pd.read_csv(path, index_col=0, parse_dates=True).dropna(how="all").index
+        table.append({"series": name, "source": source, "first": days[0].date(), "last": days[-1].date(),
+                      "rows": len(days), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()})
+    return pd.DataFrame(table)
+
+
 def load_market_data(cfg: Config, cache_dir: Path | None = None) -> pd.DataFrame:
+    """Data of the one-ticker report; both series come from Yahoo Finance."""
     fetch_start = (pd.Timestamp(cfg.start) - pd.Timedelta(days=cfg.warmup_days)).date().isoformat()
     fetch_end = (pd.Timestamp(cfg.end) + pd.Timedelta(days=cfg.forward_days)).date().isoformat()
+    if cfg.vix_ticker.lstrip("^").upper() in HOLDOUT_INDEXES:
+        guard.require_open(fetch_end)
     log.info("Loading %s and %s from %s to %s", cfg.ticker, cfg.vix_ticker, fetch_start, fetch_end)
 
     asset = validate_ohlc(adjust_for_dividends(load_history(cfg.ticker, fetch_start, fetch_end, cache_dir)))
