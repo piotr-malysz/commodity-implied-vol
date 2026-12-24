@@ -56,6 +56,14 @@ def test_fz_loss_is_lowest_at_the_true_tail():
         assert stats.fz0(z, a * v, b * e, 0.025).mean() > best
 
 
+def test_mean_fz_loss_of_a_true_forecast_is_the_log_of_its_shortfall():
+    z = np.random.default_rng(6).standard_normal(1_000_000)
+    v, e = st.norm.ppf(0.025), -st.norm.pdf(st.norm.ppf(0.025)) / 0.025
+    for unit in (1.0, 100.0):
+        loss = stats.fz0(unit * z, unit * v, unit * e, 0.025).mean()
+        assert loss == pytest.approx(np.log(unit * -e), abs=0.01)
+
+
 def test_kupiec():
     hits = np.zeros(1000)
     hits[:25] = 1

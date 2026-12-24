@@ -1,0 +1,17 @@
+hypothesis,test,version,estimate,unit,lo90,hi90,p_one_sided,p_holm,holds
+H1,Oil,all,-0.352346,ln realized / implied variance,-0.42202,-0.282707,,,True
+H1,Gold,all,-0.419906,ln realized / implied variance,-0.489263,-0.347314,,,True
+H2,"Oil, 5 sessions",all,-0.144009,change in QLIKE against HAR,,,2.82473e-08,1.12989e-07,True
+H2,"Oil, 21 sessions",all,-0.142192,change in QLIKE against HAR,,,0.000302694,0.000605388,True
+H2,"Gold, 5 sessions",all,-0.139227,change in QLIKE against HAR,,,3.41995e-06,1.02599e-05,True
+H2,"Gold, 21 sessions",all,-0.143847,change in QLIKE against HAR,,,0.0262784,0.0262784,True
+H2 control,"Natural gas, 5 sessions",all,-0.00311286,change in QLIKE against HAR,,,0.408269,,True
+H2 control,"Natural gas, 21 sessions",all,-0.00703549,change in QLIKE against HAR,,,0.447255,,True
+H3,"Oil, long",all,-0.0396734,loss minus the market model's,,,0.0114048,0.0418911,True
+H3,"Oil, short",all,-0.0155661,loss minus the market model's,,,0.139202,0.374869,False
+H3,"Gold, long",all,-0.13869,loss minus the market model's,,,0.0055134,0.0165402,True
+H3,"Gold, short",all,-0.0755719,loss minus the market model's,,,0.000542954,0.00259332,True
+H4,long-only book,all,-0.0729564,change in volatility of volatility,-0.0993586,-0.0462046,,,True
+H4,trend book,all,-0.0465501,change in volatility of volatility,-0.0762657,-0.0174952,,,True
+H5,Oil,all,0.110671,"pp of the price in 21 sessions, put minus smaller position",-0.307212,0.621615,,,False
+H5,Gold,all,-0.067845,"pp of the price in 21 sessions, put minus smaller position",-0.139746,-0.00083795,,,False
