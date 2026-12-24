@@ -24,7 +24,9 @@ of risk, the limits of positions, their size, or the choice of protection.
   their author [took the file out](https://github.com/ArturSepp/TrendFollowingSystems/blob/main/CHANGELOG.md) of his
   repository and now asks users for their own licensed copy.
 - **Snapshots.** Prices are adjusted for splits and dividends. Every file is stored on the first download and its
-  SHA-256 is in [results/data.csv](results/data.csv). Nothing is redistributed: the index values are Cboe's.
+  SHA-256 is in [results/data.csv](results/data.csv). Nothing is redistributed: the index values are Cboe's. A second
+  download gives the same files except SPY, whose adjusted prices differ in the sixth decimal; all tables but the rows
+  of SPY then come out identical.
 - **Checks.** From 2019 all seven funds have the same 1,989 sessions, no duplicates, no empty bars, and a value of the
   index on every one of them. In BNO 27 early sessions without trading are dropped.
 
@@ -324,7 +326,7 @@ The full output is in [results/spy](results/spy).
 | `study.py` | one sample from data to verdicts |
 | `figures.py`, `report.py`, `cli.py` | figures, the one-ticker report, the `impvol` command |
 
-73 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
+74 tests run on simulated data: no limit, forecast or position may see its own day, the decision rules are checked on
 made-up tables, and a small copy of the whole study is run from start to finish.
 
 ## Usage
