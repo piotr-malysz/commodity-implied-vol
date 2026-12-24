@@ -3,11 +3,13 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from .config import ANNUALIZATION
 from .estimators import forward_sum
 
 VARIANCE_FLOOR = 1e-10
 BASE_FEATURES = ["log_rv_d", "log_rv_w", "log_rv_m"]
 FULL_FEATURES = [*BASE_FEATURES, "r_neg_d", "r_neg_w", "log_volume_rel"]
+IV_FEATURES = [*BASE_FEATURES, "log_iv"]
 
 
 def har_features(results: pd.DataFrame) -> pd.DataFrame:
@@ -22,6 +24,7 @@ def har_features(results: pd.DataFrame) -> pd.DataFrame:
             "r_neg_d": r_neg,
             "r_neg_w": r_neg.rolling(5).mean(),
             "log_volume_rel": np.log(volume / volume.shift(1).rolling(22).mean()),
+            "log_iv": np.log((results["vix"] / 100) ** 2 / ANNUALIZATION),
         },
         index=results.index,
     )
@@ -137,8 +140,10 @@ def evaluate_forecasts(
     realized = forward_mean_variance(results, horizon)
     forecasts = {
         "random walk (22d mean)": results["var_daily"].rolling(22).mean(),
+        "EWMA (60d half-life)": results["var_daily"].ewm(halflife=60, min_periods=60).mean(),
         "HAR": out_of_sample_har(results, horizon, BASE_FEATURES, min_train, refit_every),
         "HAR + leverage + volume": out_of_sample_har(results, horizon, FULL_FEATURES, min_train, refit_every),
+        "HAR + implied": out_of_sample_har(results, horizon, IV_FEATURES, min_train, refit_every),
     }
     common = pd.concat([realized, *forecasts.values()], axis=1).dropna().index
     if start is not None:
