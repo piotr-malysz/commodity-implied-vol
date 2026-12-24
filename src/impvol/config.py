@@ -1,4 +1,4 @@
-"""Fixed choices of the study, and the options of the one-ticker report.
+"""Every choice of the study, and the options of the one-ticker report.
 
 Everything a result depends on is set here, so that a change shows in one diff.
 """
