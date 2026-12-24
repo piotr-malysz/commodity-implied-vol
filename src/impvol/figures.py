@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import guard, limits, protection, sizing
-from .config import DATA, FIGURES, MAIN, MONTH, RESULTS, SAMPLES, Config
+from . import forecast, guard, limits, protection, sizing
+from .config import ANNUALIZATION, BOOK, DATA, FIGURES, MAIN, MONTH, RESULTS, SAMPLES, Config
 from .data import load_market
 from .estimators import build_results
 
@@ -83,7 +83,8 @@ BLUE, ORANGE, QUIET = "#2a78d6", "#eb6834", "#a3a19a"
 def gains(folder: Path) -> pd.DataFrame:
     """What implied volatility gains in each use, positive when it is better, with 90% intervals.
 
-    For the two Diebold-Mariano tests the interval is the change plus or minus 1.645 standard errors."""
+    For the two Diebold-Mariano tests the interval is the change plus or minus 1.645 standard errors. A change d in the
+    loss of a limit is worth as much as a limit changed by exp(d) - 1."""
     t = {name: pd.read_csv(folder / f"{name}.csv").query("version == 'all'") for name in
          ("forecasts", "limits", "sizing", "protection")}
     rows = []
@@ -101,7 +102,8 @@ def gains(folder: Path) -> pd.DataFrame:
         for side in limits.SIDES:
             r = b.loc[(m, side)]
             x, se = r["loss_minus_model"], abs(r["loss_minus_model"] / r["t_model"])
-            add("limits", f"{market.name}, {side}", -100 * x, -100 * (x - 1.645 * se), -100 * (x + 1.645 * se))
+            tighter = (100 * (1 - np.exp(d)) for d in (x, x - 1.645 * se, x + 1.645 * se))
+            add("limits", f"{market.name}, {side}", *tighter)
     for book, g in t["sizing"].groupby("book"):
         g = g.set_index("model")
         base = g.loc[sizing.RULE, "vol_of_vol"]
@@ -115,7 +117,7 @@ def gains(folder: Path) -> pd.DataFrame:
 
 PANELS = {
     "forecast": "Forecast: loss lower than HAR's, %",
-    "limits": "One-day limits: as good as the GARCH's when tighter by, %",
+    "limits": "One-day limits: gain over the GARCH's, % of the limit",
     "sizing": "Position sizes: steadier risk than with the 60-day rule, %",
     "protection": "Protection: what a put pays minus its price, pp",
 }
@@ -148,6 +150,7 @@ def plot_uses(samples: dict[str, pd.DataFrame], path: Path) -> Path:
         ax.set_yticks(-np.arange(len(g)), g["test"], color=INK, fontsize=9.5)
         ax.set_ylim(-len(g) + 0.45, 0.55)
         ax.tick_params(axis="y", length=0)
+        ax.locator_params(axis="x", nbins=6)
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, frameon=False, fontsize=9.5, labelcolor=INK_SECONDARY, loc="upper left", ncols=2,
                bbox_to_anchor=(0.01, 0.995))
@@ -176,7 +179,6 @@ def plot_premium(results: dict[str, pd.DataFrame], path: Path) -> Path:
     n = len(results)
     fig, axes = plt.subplots(n, 1, figsize=(11, 3.1 * n), sharex=True, gridspec_kw={"hspace": 0.2})
     fig.patch.set_facecolor(SURFACE)
-    start = pd.Timestamp(SAMPLES["holdout"].start)
     for ax, (ticker, res) in zip(np.atleast_1d(axes), results.items(), strict=True):
         _style(ax)
         d = res.loc[res["vix"].first_valid_index() :, ["vix", "rv_fwd"]]
@@ -188,12 +190,43 @@ def plot_premium(results: dict[str, pd.DataFrame], path: Path) -> Path:
         ax.set_yticks(ticks, [f"{t}%" for t in ticks])
         ax.minorticks_off()
         ax.set_title(f"{MAIN[ticker].name}: {index} and {ticker}", loc="left", color=INK, fontsize=10.5)
-        if d.index[-1] > start:
-            ax.axvspan(start, d.index[-1], color=INK, alpha=0.04, lw=0)
-            ax.text(start, ax.get_ylim()[1], " holdout", color=INK_SECONDARY, fontsize=9, va="top")
         ax.margins(x=0.01)
+        _mark_holdout(ax, d.index[-1])
     np.atleast_1d(axes)[0].legend(frameon=False, fontsize=9.5, labelcolor=INK_SECONDARY, loc="lower right",
                                   bbox_to_anchor=(1.0, 1.0), ncols=2)
+    return _save(fig, path)
+
+
+def _mark_holdout(ax, last_day) -> None:
+    start = pd.Timestamp(SAMPLES["holdout"].start)
+    if last_day > start:
+        ax.axvspan(start, last_day, color=INK, alpha=0.04, lw=0)
+        ax.text(start, ax.get_ylim()[1], " holdout", color=INK_SECONDARY, fontsize=9, va="top")
+
+
+def plot_book(traded: dict[tuple[str, str], pd.DataFrame], start: str, path: Path) -> Path:
+    """Realized volatility of the long-only book over the past 21 sessions, by the way its positions are sized."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, ax = plt.subplots(figsize=(11, 3.6))
+    fig.patch.set_facecolor(SURFACE)
+    _style(ax)
+    for model, color, label in ((sizing.RULE, ORANGE, "positions sized by the 60-day volatility"),
+                                (sizing.IMPLIED, BLUE, "positions sized by OVX and GVZ")):
+        r = traded["long-only", model]["ret"]
+        vol = np.sqrt(ANNUALIZATION * (r**2).rolling(MONTH).mean()).loc[start:]
+        ax.plot(vol.index, vol, color=color, linewidth=1.3, label=label)
+    ax.set_yscale("log")
+    ticks = [0.1, 0.2, 0.4, 0.8]
+    ax.set_yticks(ticks, [f"{t:.0%}" for t in ticks])
+    ax.minorticks_off()
+    ax.margins(x=0.01)
+    ax.set_title("Long-only book: volatility over the past 21 sessions", loc="left", color=INK, fontsize=10.5, pad=26)
+    ax.legend(frameon=False, fontsize=9.5, labelcolor=INK_SECONDARY, loc="lower left", bbox_to_anchor=(-0.01, 1.0),
+              ncols=2)
     return _save(fig, path)
 
 
@@ -201,6 +234,8 @@ def study(cache_dir: Path = DATA, results: Path = RESULTS, folder: Path = FIGURE
     """Every figure for the samples scored so far."""
     scored = [s for s in SAMPLES if (results / s / "verdicts.csv").exists()]
     end = SAMPLES["holdout" if guard.marker("holdout", results).exists() else "research"].end
-    data = {t: build_results(load_market(t, end, cache_dir), Config()) for t in MAIN}
+    data = {t: build_results(load_market(t, end, cache_dir), Config()) for t in BOOK}
+    traded = sizing.books(data, forecast.study(data, horizons=(5,)))
     return [plot_uses({s: gains(results / s) for s in scored}, folder / "four_uses.png"),
-            plot_premium(data, folder / "premium.png")]
+            plot_book(traded, SAMPLES[scored[-1]].start, folder / "book_volatility.png"),
+            plot_premium({t: data[t] for t in MAIN}, folder / "premium.png")]
