@@ -1,0 +1,15 @@
+hypothesis,test,estimate,power
+H1,Oil,-0.352346,1
+H1,Gold,-0.419906,1
+H2,"Oil, 5 sessions",-0.144009,0.999798
+H2,"Oil, 21 sessions",-0.142192,0.948266
+H2,"Gold, 5 sessions",-0.139227,0.995964
+H2,"Gold, 21 sessions",-0.143847,0.581372
+H3,"Oil, long",-0.0396734,0.731896
+H3,"Oil, short",-0.0155661,0.285255
+H3,"Gold, long",-0.13869,0.811187
+H3,"Gold, short",-0.0755719,0.945592
+H4,long-only book,-0.0729564,0.996589
+H4,trend book,-0.0465501,0.806624
+H5,Oil,0.110671,0.0945509
+H5,Gold,-0.067845,0.0013282
